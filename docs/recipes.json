@@ -1,0 +1,327 @@
+[
+  {
+    "id": "dd",
+    "film": "Ilford HP5 Plus",
+    "name": "HP5 Plus · ILFOTEC DD-X",
+    "chemistry": "ILFOTEC DD-X",
+    "process": "SW",
+    "iso": 400,
+    "ei": 400,
+    "temp": 20,
+    "table": {
+      "400": 540,
+      "800": 600,
+      "1600": 780,
+      "3200": 1200
+    },
+    "source": "https://www.ilfordphoto.com/amfile/file/download/file/1903/product/691/",
+    "note": "Feines Korn und gute Empfindlichkeitsausnutzung. Eine gute Wahl für wenig Licht.",
+    "steps": [
+      {
+        "title": "Entwickeln",
+        "developer": true,
+        "duration": 540,
+        "mix": "ILFOTEC DD-X",
+        "ratio": 4,
+        "initial": 10,
+        "every": 60,
+        "repeat": 10,
+        "action": "4× kippen in 10 s",
+        "tip": "Zügig einfüllen. Nach dem Kippen leicht aufsetzen, um Luftblasen zu lösen. Gleichmäßige Bewegung hält den Kontrast reproduzierbar. Verdünnten Entwickler nur einmal verwenden."
+      },
+      {
+        "title": "Stoppbad",
+        "duration": 20,
+        "mix": "ILFOSTOP",
+        "ratio": 19,
+        "initial": 20,
+        "action": "Sanft bewegen",
+        "tip": "Der saure Stopp beendet die Entwicklung und schont den Fixierer. ILFORD nennt 10 s als Minimum."
+      },
+      {
+        "title": "Fixieren",
+        "duration": 240,
+        "mix": "ILFORD Rapid Fixer",
+        "ratio": 4,
+        "initial": 10,
+        "every": 60,
+        "repeat": 10,
+        "action": "4× kippen in 10 s",
+        "tip": "Frischer Fixierer entfernt unbelichtetes Silberhalogenid. Richtwert 4 min im Bereich 2–5 min. Dose bis zum vollständigen Fixieren lichtdicht lassen."
+      },
+      {
+        "title": "Wässern",
+        "duration": 300,
+        "tip": "5–10 Minuten in fließendem Wasser, höchstens 5 °C vom Prozess entfernt. So entfernst du Fixiererreste."
+      },
+      {
+        "title": "Schlussbad",
+        "duration": 0,
+        "tip": "Optional ILFOTOL nach Packung (Startwert 5 ml pro Liter). Vorsichtig benetzen, Schaum vermeiden. Das hilft gegen Trockenflecken."
+      }
+    ]
+  },
+  {
+    "id": "id",
+    "film": "Ilford HP5 Plus",
+    "name": "HP5 Plus · ID-11",
+    "chemistry": "ID-11",
+    "process": "SW",
+    "iso": 400,
+    "ei": 400,
+    "temp": 20,
+    "table": {
+      "400": 780,
+      "800": 990
+    },
+    "source": "https://www.ilfordphoto.com/amfile/file/download/file/1903/product/691/",
+    "note": "Die längere Entwicklungszeit erleichtert das Timing von Hand. Aus fertiger Stammlösung einmalig verdünnen.",
+    "steps": [
+      {
+        "title": "Entwickeln",
+        "developer": true,
+        "duration": 780,
+        "mix": "ID-11",
+        "ratio": 1,
+        "initial": 10,
+        "every": 60,
+        "repeat": 10,
+        "action": "4× kippen in 10 s",
+        "tip": "Zügig einfüllen. Nach dem Kippen leicht aufsetzen, um Luftblasen zu lösen. Gleichmäßige Bewegung hält den Kontrast reproduzierbar. Verdünnten Entwickler nur einmal verwenden."
+      },
+      {
+        "title": "Stoppbad",
+        "duration": 20,
+        "mix": "ILFOSTOP",
+        "ratio": 19,
+        "initial": 20,
+        "action": "Sanft bewegen",
+        "tip": "Der saure Stopp beendet die Entwicklung und schont den Fixierer. ILFORD nennt 10 s als Minimum."
+      },
+      {
+        "title": "Fixieren",
+        "duration": 240,
+        "mix": "ILFORD Rapid Fixer",
+        "ratio": 4,
+        "initial": 10,
+        "every": 60,
+        "repeat": 10,
+        "action": "4× kippen in 10 s",
+        "tip": "Frischer Fixierer entfernt unbelichtetes Silberhalogenid. Richtwert 4 min im Bereich 2–5 min. Dose bis zum vollständigen Fixieren lichtdicht lassen."
+      },
+      {
+        "title": "Wässern",
+        "duration": 300,
+        "tip": "5–10 Minuten in fließendem Wasser, höchstens 5 °C vom Prozess entfernt. So entfernst du Fixiererreste."
+      },
+      {
+        "title": "Schlussbad",
+        "duration": 0,
+        "tip": "Optional ILFOTOL nach Packung (Startwert 5 ml pro Liter). Vorsichtig benetzen, Schaum vermeiden. Das hilft gegen Trockenflecken."
+      }
+    ]
+  },
+  {
+    "id": "sol",
+    "film": "Ilford HP5 Plus",
+    "name": "HP5 Plus · ILFOSOL 3",
+    "chemistry": "ILFOSOL 3",
+    "process": "SW",
+    "iso": 400,
+    "ei": 400,
+    "temp": 20,
+    "table": {
+      "200": 300,
+      "400": 390,
+      "800": 810
+    },
+    "source": "https://www.ilfordphoto.com/amfile/file/download/file/1903/product/691/",
+    "note": "Für markante Kanten und feine Strukturen. Die kürzere Zeit verlangt zügige Badwechsel.",
+    "steps": [
+      {
+        "title": "Entwickeln",
+        "developer": true,
+        "duration": 390,
+        "mix": "ILFOSOL 3",
+        "ratio": 9,
+        "initial": 10,
+        "every": 60,
+        "repeat": 10,
+        "action": "4× kippen in 10 s",
+        "tip": "Zügig einfüllen. Nach dem Kippen leicht aufsetzen, um Luftblasen zu lösen. Gleichmäßige Bewegung hält den Kontrast reproduzierbar. Verdünnten Entwickler nur einmal verwenden."
+      },
+      {
+        "title": "Stoppbad",
+        "duration": 20,
+        "mix": "ILFOSTOP",
+        "ratio": 19,
+        "initial": 20,
+        "action": "Sanft bewegen",
+        "tip": "Der saure Stopp beendet die Entwicklung und schont den Fixierer. ILFORD nennt 10 s als Minimum."
+      },
+      {
+        "title": "Fixieren",
+        "duration": 240,
+        "mix": "ILFORD Rapid Fixer",
+        "ratio": 4,
+        "initial": 10,
+        "every": 60,
+        "repeat": 10,
+        "action": "4× kippen in 10 s",
+        "tip": "Frischer Fixierer entfernt unbelichtetes Silberhalogenid. Richtwert 4 min im Bereich 2–5 min. Dose bis zum vollständigen Fixieren lichtdicht lassen."
+      },
+      {
+        "title": "Wässern",
+        "duration": 300,
+        "tip": "5–10 Minuten in fließendem Wasser, höchstens 5 °C vom Prozess entfernt. So entfernst du Fixiererreste."
+      },
+      {
+        "title": "Schlussbad",
+        "duration": 0,
+        "tip": "Optional ILFOTOL nach Packung (Startwert 5 ml pro Liter). Vorsichtig benetzen, Schaum vermeiden. Das hilft gegen Trockenflecken."
+      }
+    ]
+  },
+  {
+    "id": "c30",
+    "name": "C-41 · 30 °C",
+    "film": "Kodak Gold 200",
+    "process": "C-41",
+    "iso": 200,
+    "ei": 200,
+    "temp": 30,
+    "chemistry": "ADOX C-TEC 41 Rapid",
+    "source": "https://www.fotoimpex.de/shop/images/products/media/70131_4_PDF-Datenblatt.pdf",
+    "note": "ADOX empfiehlt 30 °C für zu Hause. Mehr Zeit zum Kippen und leichter konstant zu halten.",
+    "batch": {
+      "size": 4,
+      "ml": 1000,
+      "capacity": 16,
+      "cd": [
+        480,
+        540,
+        600,
+        660
+      ],
+      "bx": [
+        360,
+        480,
+        720,
+        1200
+      ]
+    },
+    "steps": [
+      {
+        "title": "Vorwärmen",
+        "duration": 300,
+        "tip": "Dose mit temperiertem Wasser füllen (±1 °C). Verfärbtes Wasser kann von der Lichthofschutzschicht kommen. Danach vollständig ausgießen."
+      },
+      {
+        "title": "Farbentwicklung",
+        "developer": true,
+        "duration": 480,
+        "initial": 30,
+        "every": 15,
+        "action": "Langsam fortlaufend kippen",
+        "again": "1× behutsam kippen",
+        "tip": "±1 °C. Luftblasen leicht abklopfen. Nach jedem Kippen zurück ins Wasserbad. Zeit inklusive Badwechsel. CD getrennt in die zugehörige Flasche zurückgeben."
+      },
+      {
+        "title": "Zwischenwäsche",
+        "duration": 30,
+        "tip": "Mit warmem Wasser (±5 °C) spülen, damit möglichst wenig Entwickler ins Bleichfixierbad gelangt."
+      },
+      {
+        "title": "Bleichfixieren",
+        "bx": true,
+        "duration": 360,
+        "initial": 30,
+        "every": 15,
+        "action": "Langsam fortlaufend kippen",
+        "again": "1× behutsam kippen",
+        "tip": "BX bei ±2 °C. Der Kipprhythmus ist ein Vorschlag analog zum Entwickler. Mindestzeit einhalten, sonst kann Rest­silber zurückbleiben. BX separat zurückgeben."
+      },
+      {
+        "title": "Schlusswässerung",
+        "duration": 360,
+        "tip": "Bei 30–40 °C gründlich mit frischem Wasser spülen. Rückstände können die Haltbarkeit beeinträchtigen."
+      },
+      {
+        "title": "Stabilisieren",
+        "duration": 60,
+        "tip": "STAB bei 20–40 °C. Film vollständig benetzen. Vermeide Schaum und spüle das Schlussbad nicht wieder ab."
+      }
+    ]
+  },
+  {
+    "id": "c38",
+    "name": "C-41 · 38 °C",
+    "film": "Kodak Gold 200",
+    "process": "C-41",
+    "iso": 200,
+    "ei": 200,
+    "temp": 38,
+    "chemistry": "ADOX C-TEC 41 Rapid",
+    "source": "https://www.fotoimpex.de/shop/images/products/media/70131_4_PDF-Datenblatt.pdf",
+    "note": "Der schnelle Standardprozess. Bei nur 3:15 min im frischen Bad zählt jede Sekunde. Temperatur direkt in der Lösung prüfen.",
+    "batch": {
+      "size": 4,
+      "ml": 1000,
+      "capacity": 16,
+      "cd": [
+        195,
+        210,
+        225,
+        240
+      ],
+      "bx": [
+        240,
+        360,
+        600,
+        900
+      ]
+    },
+    "steps": [
+      {
+        "title": "Vorwärmen",
+        "duration": 300,
+        "tip": "Dose mit temperiertem Wasser füllen (±1 °C). Verfärbtes Wasser kann von der Lichthofschutzschicht kommen. Danach vollständig ausgießen."
+      },
+      {
+        "title": "Farbentwicklung",
+        "developer": true,
+        "duration": 195,
+        "initial": 30,
+        "every": 15,
+        "action": "Langsam fortlaufend kippen",
+        "again": "1× behutsam kippen",
+        "tip": "±1 °C. Luftblasen leicht abklopfen. Nach jedem Kippen zurück ins Wasserbad. Zeit inklusive Badwechsel. CD getrennt in die zugehörige Flasche zurückgeben."
+      },
+      {
+        "title": "Zwischenwäsche",
+        "duration": 30,
+        "tip": "Mit warmem Wasser (±5 °C) spülen, damit möglichst wenig Entwickler ins Bleichfixierbad gelangt."
+      },
+      {
+        "title": "Bleichfixieren",
+        "bx": true,
+        "duration": 240,
+        "initial": 30,
+        "every": 15,
+        "action": "Langsam fortlaufend kippen",
+        "again": "1× behutsam kippen",
+        "tip": "BX bei ±2 °C. Der Kipprhythmus ist ein Vorschlag analog zum Entwickler. Mindestzeit einhalten, sonst kann Rest­silber zurückbleiben. BX separat zurückgeben."
+      },
+      {
+        "title": "Schlusswässerung",
+        "duration": 360,
+        "tip": "Bei 30–40 °C gründlich mit frischem Wasser spülen. Rückstände können die Haltbarkeit beeinträchtigen."
+      },
+      {
+        "title": "Stabilisieren",
+        "duration": 60,
+        "tip": "STAB bei 20–40 °C. Film vollständig benetzen. Vermeide Schaum und spüle das Schlussbad nicht wieder ab."
+      }
+    ]
+  }
+]
