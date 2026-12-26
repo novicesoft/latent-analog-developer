@@ -105,3 +105,26 @@ main{padding-top:22px}.grid,.columns{grid-template-columns:1fr;gap:12px}
 h2{font-size:22px}.fields{gap:10px}
 }
 @media(max-width:375px){.counter,.hide-small{display:none}.tabs button{padding:0 9px}.hero{padding:18px 12px}.card{gap:8px}.panel{padding:13px}h1{font-size:28px}}
+[hidden]{display:none!important}
+.practice{color:#ffd69e;background:#34281f;border:1px solid #735336;padding:10px 12px;text-align:center;border-radius:9px;font-weight:650}
+.metrics>span,.card>span,.row>span{min-width:0}
+.metrics b{white-space:nowrap}
+.card .thumb{flex-shrink:0}
+.timer{font-size:clamp(54px,16vw,110px)}
+@media(max-width:420px){
+ .hero h2{max-width:65%;font-size:clamp(25px,7vw,29px)}
+ .hero .roll{right:1%;width:32%}
+ .metrics{gap:7px}
+ .metrics small{font-size:12px}
+ .metrics b{font-size:16px}
+ .controls .counter{display:none}
+}
+@media(max-width:350px){
+ .hero h2{max-width:68%;font-size:24px}
+ .hero p{font-size:13px}
+ .tabs button{padding:0 7px}
+ .line .primary{padding:0 10px}
+ .metrics small{font-size:11px}
+ .fields input,.fields select{padding-inline:7px}
+ .card .eyebrow{letter-spacing:.6px}
+}

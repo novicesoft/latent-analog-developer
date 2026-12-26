@@ -58,13 +58,13 @@ function page(html,p=tab,scroll=true){
  main.innerHTML=html
  if(scroll)window.scrollTo(0,0)
 }
-const extra=()=>btn('new',icon('plus')+'Neues Rezept','primary')
+const extra=()=>btn('new',icon('plus')+'<span><span class="hide-small">Neues </span>Rezept</span>','primary')
 function home(reset=true){
  const cards=recipes().filter(r=>!filter||[null,r.process==='SW',r.process==='C-41',own(r)][filter])
  page(title('Rezeptbuch',extra())+`<section class="hero"></section>
  <div class="line"><h2>Alle Rezepte <span class="muted" style="font:15px var(--mono)">(${cards.length})</span></h2>${btn('import','Importieren','muted')}</div>
  ${tabs(['Alle','Schwarzweiß','C-41','Eigene'],filter,'filter')}
- <div class="grid">${cards.map(r=>btn('open:'+r.id,`<span class="thumb">${roll(r)}</span><span><span class="eyebrow">${format(r)} · ${r.temp} °C</span><b>${esc(r.name)}</b><small>${own(r)?'Eigenes Rezept · ':''}${r.batch?'ADOX C-TEC · 1 Liter':r.table?'EI '+Object.keys(r.table).join(' / '):esc(r.film)+' · EI '+r.ei}</small></span><span class="end">${icon('right')}</span>`,'card')).join('')||stack('<p>Kopiere ein Standardrezept oder starte mit einem leeren Rezept.</p>'+extra())}</div>`,'book',reset)
+ <div class="grid">${cards.map(r=>btn('open:'+r.id,`<span class="thumb">${roll(r)}</span><span><span class="eyebrow">${format(r)} · ${r.temp} °C</span><b>${esc(r.batch?r.chemistry:r.name)}</b><small>${own(r)?'Eigenes Rezept · ':''}${r.batch?'1 Liter · '+(r.temp===30?'Handentwicklung':'Schneller Prozess'):r.table?'EI '+Object.keys(r.table).join(' / '):esc(r.film)+' · EI '+r.ei}</small></span><span class="end">${icon('right')}</span>`,'card')).join('')||stack('<p>Kopiere ein Standardrezept oder starte mit einem leeren Rezept.</p>'+extra())}</div>`,'book',reset)
  cover()
 }
 function cover(){
@@ -165,27 +165,30 @@ function compute(){
 }
 function detail(reset=true){
  const c=config,{r,error,vol}=compute(),base=find(c.id),custom=own(base)
+ const filmAdvice=r.table&&c.ei>800?'Für EI 1600 oder 3200 ist DD-X unter diesen Vorlagen die passende Wahl.':r.table&&c.look===3&&c.ei<=800?'Für ausgeprägte Konturen kannst du auch das ILFOSOL-3-Rezept vergleichen.':r.batch?'Kontrolliere die Temperatur in der Lösung. Die Anzeige des Wasserbads allein reicht hier nicht.':''
  const candidates=data.films.filter(f=>f.process===r.process&&((r.batch)||f.name===base.film&&f.iso===base.iso))
  const options=[...films.filter(f=>r.batch?f[2]==='C-41':f[0]===base.film).map(f=>[f[0],f[0]]),...candidates.map(f=>[f.id,f.name+' · EI '+f.ei+' (Bestand)'])]
  if(!options.some(a=>a[0]===base.film))options.unshift([base.film,base.film])
  const delta=Math.log2(c.ei/c.iso), dev=r.steps.find(s=>s.developer)||r.steps[0]
- const exposure=delta>0?`Ca. ${+delta.toFixed(1)} Blenden knapper belichtet. ${r.table?'Die Zeit folgt der ILFORD-Tabelle.':r.batch?'Hier bleibt C-41 bei Normalentwicklung. Für bewusstes Pushen bei 38 °C nennt ADOX +30 s je voller Blende im Farbentwickler. Lege dafür eine Variante an.':'Eigene Zeiten bleiben unverändert.'} Fehlende Schattenzeichnung lässt sich nicht zurückholen.`:delta<0?'Reichlicher belichtet. Achte beim Scan besonders auf dichte Lichter.':'EI entspricht der Nennempfindlichkeit. Bei abweichender Kameraeinstellung trage die tatsächlich verwendete Zahl ein.'
+ const exposure=delta>0?`${delta===1?'Eine Blende':'Ca. '+delta.toLocaleString('de-DE',{maximumFractionDigits:1})+' Blenden'} knapper belichtet. ${r.table?'Die Zeit folgt der ILFORD-Tabelle.':r.batch?'Hier bleibt C-41 bei Normalentwicklung. Für bewusstes Pushen bei 38 °C nennt ADOX +30 s je voller Blende im Farbentwickler. Lege dafür eine Variante an.':'Eigene Zeiten bleiben unverändert.'} Fehlende Schattenzeichnung lässt sich nicht zurückholen.`:delta<0?'Reichlicher belichtet. Achte beim Scan besonders auf dichte Lichter.':'EI entspricht der Nennempfindlichkeit. Bei abweichender Kameraeinstellung trage die tatsächlich verwendete Zahl ein.'
  page(back()+title(esc(r.name))+`<div class="columns"><div class="stack">
  ${stack(`<h2>Film &amp; Belichtung</h2><div class="stack" id="settings">
  ${select('stock','Film · 35 mm',c.stock||c.film,options)}
  <div class="fields">${r.table?select('ei','Belichtet als (EI)',c.ei,[...new Set([...Object.keys(r.table),String(c.ei)])]):num('ei','Belichtet als (EI)',c.ei,1,51200)}
- ${select('rolls','In der Dose',c.rolls,[[1,'1 Film'],[2,'2 gleiche Filme']])}</div>
+ ${select('rolls','In der Dose',c.rolls,[[1,'1 Film'],[2,'2 Filme']])}</div>
  ${tip(exposure,'ISO '+c.iso+' · EI '+c.ei)}
  ${select('light','Licht',c.light,['Gemischt','Harte Sonne','Bedeckt','Nacht'])}
  ${select('look','Bildziel',c.look,looks.map((n,i)=>[i,n]))}
- <p>${advice[c.look]} ${lightAdvice(c.light)} Der Look verändert die Scanempfehlung, die Badzeiten bleiben reproduzierbar.</p></div>`)}
+ <p>${advice[c.look]} ${lightAdvice(c.light)} ${filmAdvice} Das Bildziel beeinflusst die Scanempfehlung. Die Badzeiten bleiben gleich.</p></div>`)}
  ${stack(`<h3>Rezept anpassen</h3>${btn('copy',icon('copy')+'Als Variante bearbeiten')}${custom?btn('edit','Eigenes Rezept ändern')+btn('export','JSON exportieren')+btn('delete','Rezept löschen','danger'):''}
  <small>Varianten übernehmen die gerade berechneten Zeiten als feste Werte. Automatische Zeitstaffeln bleiben in der Vorlage.</small>`)}
  </div><div class="stack">${stack(`<span class="eyebrow">${custom?'Eigene Variante':'Standardrezept'} · ${format(r)}</span>
  <h2>${esc(r.chemistry)}</h2><p>${esc(r.note)}</p>
  ${r.batch?`<p>Literansatz · ${data.lab.used} von 16 Filmen verbraucht. Nach je vier Filmen ändern sich die Zeiten.</p>${btn('temp','Zu '+(r.temp===30?38:30)+' °C wechseln')}`:''}
  ${error?tip(error,'Bitte prüfen')+btn('lab','Labor öffnen'):`<div class="metrics"><span><small>Temperatur</small><b>${r.temp} °C</b></span><span><small>${esc(dev.title)}</small><b>${clock(dev.duration)}</b></span><span><small>Füllmenge</small><b>${vol} ml</b></span></div>
- ${btn('prepare','Vorbereitung starten'+icon('arrow'),'primary')}<h3>Ablauf</h3>${stages(r)}`}
+ ${btn('prepare','Vorbereitung starten'+icon('arrow'),'primary')}
+ ${btn('preview',icon('clock')+'Probelauf ohne Film')}
+ <small>Timer und Kippen in Echtzeit üben. Du kannst Schritte überspringen. Bestand und Archiv bleiben unverändert.</small><h3>Ablauf</h3>${stages(r)}`}
  ${source(r)}`)}
  </div></div>`,'book',reset)
  $('#settings').onchange=e=>{
@@ -337,19 +340,27 @@ function signal(text,end=false){
   speechSynthesis.cancel();speechSynthesis.speak(u)
  }
 }
+function exitPreview(){
+ data.run=null
+ lock?.release()
+ window.speechSynthesis?.cancel()
+ detail()
+ toast('Probelauf beendet · Kein Verbrauch gebucht')
+}
 function timer(){
  const a=data.run,s=a.r.steps[a.i],next=a.r.steps[a.i+1]
  awake();lastTick=-1
- page(`<div class="narrow">${stack(`<div class="line"><span class="eyebrow">Schritt ${a.i+1} / ${a.r.steps.length}</span><b>${esc(s.temperature||a.r.temp+' °C')} · ${a.vol} ml</b></div>
+ page(`<div class="narrow">${stack(`${a.preview?'<div class="practice">Probelauf · Nur mit Wasser üben</div>':''}<div class="line"><span class="eyebrow">Schritt ${a.i+1} / ${a.r.steps.length}</span><b>${esc(s.temperature||a.r.temp+' °C')} · ${a.vol} ml</b></div>
  <h1 class="center">${esc(s.title)}</h1>
  <div class="timer">${s.duration?clock(s.duration):'—'}</div><progress max="${s.duration||1}" value="0"></progress>
  <h2 class="center accent" id="cue" role="status">${s.duration?'Bereit zum Start':'Manueller Schritt'}</h2>
  ${s.duration&&!a.started?btn('start','Jetzt starten','primary'):btn('done',next?'Weiter · '+esc(next.title):'Zur Trocknung','primary')}
+ ${a.preview&&s.duration&&!a.started?btn('done','Schritt überspringen'):''}
  ${s.action?'<b>'+esc(movement(s))+'</b>':''}
  ${tip(esc(s.tip)||'Folge deinem Rezept.',esc(s.mix||s.title))}
  <p>Danach · ${next?esc(next.title)+' '+(next.duration?clock(next.duration):''):'Film aufhängen'}</p>
  <small>Beim Wechsel den nächsten Timer direkt beim Eingießen starten. App im Vordergrund lassen.</small>
- ${btn('abort','Entwicklung abbrechen','danger')}`)}</div>`)
+ ${btn('abort',a.preview?'Probelauf beenden':'Entwicklung abbrechen','danger')}`)}</div>`)
  tick()
 }
 function tick(){
@@ -369,9 +380,10 @@ setInterval(tick,200)
 function finishStep(){
  const a=data.run,s=a.r.steps[a.i]
  const t=a.started?Math.floor((Date.now()-a.started)/1000):0
- if(t<s.duration&&!confirm('Die Zeit läuft noch. Diesen Schritt wirklich vorzeitig beenden?'))return
+ if(!a.preview&&t<s.duration&&!confirm('Die Zeit läuft noch. Diesen Schritt wirklich vorzeitig beenden?'))return
  a.actual.push(t);a.started=0;a.i++
- if(a.i<a.r.steps.length){save();timer();return}
+ if(a.i<a.r.steps.length){if(!a.preview)save();timer();return}
+ if(a.preview)return exitPreview()
  if(a.stock){
   const f=data.films.find(f=>f.id===a.stock)
   if(f)f.qty-=a.rolls
@@ -384,6 +396,7 @@ function finishStep(){
  ${btn('record:'+data.archive[0].id,'Zum Scan-Assistenten','primary')}`)}</div>`,'archive')
 }
 function action(k,v){
+ if(!data.run&&['abort','start','done'].includes(k))return
  if(data.run&&!['abort','start','done'].includes(k))return
  switch(k){
  case 'info':return info()
@@ -418,6 +431,11 @@ function action(k,v){
  case 'delChem':data.stock.splice(+v,1);save();dialog.close();return lab()
  case 'prepare':return prepare()
  case 'test':unlock();return signal('Signaltest')
+ case 'preview':{
+  const {r,vol,error}=compute()
+  if(error)return detail()
+  data.run={...config,r,vol,i:0,started:0,actual:[],preview:true}
+  unlock();return timer()}
  case 'ready':{
   if($('main input:not(:checked)'))return toast('Bitte alle drei Punkte bestätigen.')
   const {r,vol,error}=compute();if(error)return detail()
@@ -428,10 +446,13 @@ function action(k,v){
   const a=data.run
   if(a.started)return
   unlock();a.started=Date.now()
-  if(a.r.batch&&a.r.steps[a.i].developer)data.lab.used+=a.rolls
-  save();return timer()}
+  if(!a.preview){
+   if(a.r.batch&&a.r.steps[a.i].developer)data.lab.used+=a.rolls
+   save()
+  }
+  return timer()}
  case 'done':return finishStep()
- case 'abort':if(confirm('Timer abbrechen? Die Chemie wirkt weiter. Film lichtdicht lassen und nach Anleitung fertigstellen. Bereits gestartete Farbentwicklung bleibt gezählt.')){data.run=null;lock?.release();save();home()}return
+ case 'abort':if(data.run.preview)return exitPreview();if(confirm('Timer abbrechen? Die Chemie wirkt weiter. Film lichtdicht lassen und nach Anleitung fertigstellen. Bereits gestartete Farbentwicklung bleibt gezählt.')){data.run=null;lock?.release();save();home()}return
  case 'record':return record(v)
  case 'notes':{const a=data.archive.find(x=>x.id===v);a.notes=$('[name=notes]').value;a.scanned=$('[name=scanned]').checked;save();return archive()}
  case 'remove':if(confirm('Protokoll löschen?')){data.archive=data.archive.filter(x=>x.id!==v);save();archive()}return
