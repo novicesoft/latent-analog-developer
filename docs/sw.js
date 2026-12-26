@@ -1,4 +1,4 @@
-const version='latent-kb-v1'
+const version='latent-kb-v2'
 const files=['./','./index.html','./style.css','./app.js','./engine.js','./recipes.json','./art.js','./manifest.webmanifest','./icon.svg']
 self.addEventListener('install',e=>e.waitUntil(caches.open(version).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
