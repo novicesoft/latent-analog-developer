@@ -41,7 +41,7 @@ test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" &&
 git diff --quiet HEAD -- docs test.mjs &&
 node --test test.mjs &&
 release=$(git commit-tree origin/main:docs -p origin/gh-pages -m "Publish $(git rev-parse --short origin/main)") &&
-git push origin "$release:refs/heads/gh-pages"
+git push origin "${release}:refs/heads/gh-pages"
 ```
 
 Danach unter Actions den Erfolg von „pages build and deployment“ prüfen.
