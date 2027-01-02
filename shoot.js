@@ -8,6 +8,14 @@ export const stock=[
  {name:'CineStill 800T',iso:800,process:'C-41',balance:'T'},
  {name:'Kodak Vision3 500T',iso:500,process:'C-41',balance:'T',cine:true},
  {name:'Kodak Vision3 250D',iso:250,process:'C-41',balance:'D',cine:true}]
+// Names to pick from when a tank is loaded, by the process printed on the cartridge.
+export const rolls={
+ 'C-41':['Kodak Gold 200','Kodak Ultramax 400','Kodak ColorPlus 200','Kodak ProImage 100','Kodak Ektar 100','Kodak Portra 160','Kodak Portra 400','Kodak Portra 800','Fujifilm 200','Fujifilm 400','CineStill 50D','CineStill 400D','CineStill 800T','Ilford XP2 Super','Kodak Vision3 250D','Kodak Vision3 500T'],
+ SW:['Ilford HP5 Plus','Ilford FP4 Plus','Ilford Pan F Plus','Ilford Delta 100','Ilford Delta 400','Ilford Delta 3200','Kentmere 100','Kentmere 400','Kodak Tri-X 400','Kodak T-Max 100','Kodak T-Max 400','Fomapan 100','Fomapan 200','Fomapan 400']}
+// The film decides the process. extra: the user's own films. Returns '' for a name nobody knows.
+export const processOf=(name,extra=[])=>extra.find(f=>f.name===name)?.process||Object.keys(rolls).find(p=>rolls[p].includes(name))||''
+// One tank, one process: '' means a film is still unknown, 'mix' means they must not be developed together.
+export const shared=list=>list.some(p=>!p)?'':new Set(list).size>1?'mix':list[0]||''
 // Motion picture stock may carry a remjet layer. Kodak also ships newer stock without it, so the user has to check.
 export const cine=name=>/vision\s*3|ecn|\b(500t|200t|250d|50d)\b/i.test(name)&&!/cinestill/i.test(name)
 export const lights=[['day','Tageslicht oder Blitz'],['warm','Glühlampen, Kerzen'],['mixed','Mischlicht, Neon, Stadt bei Nacht']]

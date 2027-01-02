@@ -33,7 +33,7 @@ const stack=s=>`<div class="stack panel">${s}</div>`
 const back=(where='book',label='Rezeptbuch')=>btn(where,icon('left')+label,'back')
 const row=(a,i,t,s)=>btn(a,icon(i)+`<span><b>${esc(t)}</b><small>${esc(s)}</small></span><span class="end">${icon('right')}</span>`,'row')
 const tabs=(list,value,action)=>`<div class="tabs">${list.map((t,i)=>btn(action+':'+i,t,i===value?'selected':'')).join('')}</div>`
-function modal(t,s){dialog.innerHTML=`<div class="stack"><div class="line"><h2>${t}</h2>${btn('close',icon('x')+'<span>Schließen</span>','')}</div>${s}</div>`;dialog.showModal()}
+function modal(t,s){dialog.innerHTML=`<div class="stack"><div class="line"><h2>${t}</h2>${btn('close',icon('x')+'<span>Schließen</span>','')}</div>${s}</div>`;if(!dialog.open)dialog.showModal()}
 let toastId
 function toast(s){const el=$('#toast');el.textContent=s;el.className='show';clearTimeout(toastId);toastId=setTimeout(()=>el.className='',3200)}
 const key='latent.kb.v1'
@@ -95,18 +95,43 @@ function tanksPage(){
  ${stack(`<h2>Geladene Dosen</h2>${tankList()||'<p>Noch keine eingetragen.</p>'}${btn('addTank',icon('plus')+'Schon geladene Dose eintragen')}`)}</div>
  <div class="stack">${stack(`<h3>Warum so viel Aufhebens?</h3><p>Der Film ist bis zum Ende des Bleichfix oder Fixierers lichtempfindlich. Ein kurzer Lichteinfall löscht alle Bilder, und du merkst es erst nach der Entwicklung.</p><h3>Das brauchst du</h3><ul>${course.lgear({rolls:1,bag:true,preview:false,names:['dein Film']}).map(i=>`<li>${esc(i.name)}</li>`).join('')}</ul>`)}</div></div>`,'tanks')
 }
-function tankForm(){
+// A real list, because phones hide the suggestions of a text field. The film decides the process, so only unknown films are asked for it.
+function filmPick(i,name,kind){
+ const own=[...new Set(data.films.map(f=>f.name))],known=n=>own.includes(n)||shoot.processOf(n)
+ const free=!!name&&!known(name),group=(t,l)=>l.length?`<optgroup label="${t}">${l.map(n=>`<option ${n===name?'selected':''}>${esc(n)}</option>`).join('')}</optgroup>`:'',rest=p=>shoot.rolls[p].filter(n=>!own.includes(n))
+ return `<label>Film ${i+1}<select data-film="${i}" required><option value="">Bitte wählen</option>${group('Dein Bestand',own)}${group('Farbe (und XP2)',rest('C-41'))}${group('Schwarzweiß',rest('SW'))}<option value="*" ${free?'selected':''}>Anderer Film, selbst eintippen</option></select></label>
+ ${free?`<label>Name von Film ${i+1}, wie auf der Patrone<input data-film="${i}" required maxlength="60" value="${esc(name.trim())}"></label>
+ <label>Was steht auf der Patrone?<select data-kind="${i}" required>${[['','Bitte wählen'],['C-41','C-41 (fast jeder Farbfilm)'],['SW','Schwarzweiß, kein C-41']].map(([v,x])=>`<option value="${v}" ${v===(kind||'')?'selected':''}>${x}</option>`).join('')}</select></label>`:''}`
+}
+// Stores one answer in t.names / t.kinds. A single space marks "other film, nothing typed yet".
+function pickFilm(t,el){
+ if(el.dataset.film)t.names[el.dataset.film]=el.value==='*'?' ':el.value
+ else if(el.dataset.kind)(t.kinds??=[])[el.dataset.kind]=el.value
+ else return false
+ return true
+}
+const processes=t=>shoot.shared(t.names.slice(0,t.rolls).map((n,i)=>n.trim()?shoot.processOf(n.trim(),data.films)||t.kinds?.[i]||'':''))
+const mixed=t=>processes(t)==='mix'
+function tankForm(t={rolls:0,names:['',''],kinds:[],tube:false}){
  modal('Geladene Dose eintragen',`<form id="tankForm" class="stack"><p>Nicht öffnen und nicht nachsehen. Trag nur ein, was du sicher weißt.</p>
- ${select('process','Prozess','C-41',['C-41',['SW','Schwarzweiß']])}${input('a','Film 1','','required maxlength="60" list="names" placeholder="z. B. Kodak Gold 200"')}${input('b','Film 2, falls vorhanden','','maxlength="60" list="names"')}${nameList('names')}
- ${check('tube','Ich bin sicher, dass das Achsrohr in der Dose ist')}
+ <label>Wie viele Filme sind drin?<select name="rolls" required>${[['','Bitte wählen'],[1,'Ein Film'],[2,'Zwei Filme']].map(([v,x])=>`<option value="${v}" ${v===t.rolls?'selected':''}>${x}</option>`).join('')}</select></label>
+ ${Array.from({length:t.rolls},(_,i)=>filmPick(i,t.names[i],t.kinds[i])).join('')}
+ ${mixed(t)?stop('Farbfilm und Schwarzweißfilm brauchen verschiedene Chemie. Zusammen entwickelt wäre einer davon zerstört. Dose geschlossen lassen und die Filme im Wechselsack auf zwei Dosen verteilen.','So nicht entwickeln'):''}
+ ${check('tube','Ich bin sicher, dass das Achsrohr in der Dose ist',t.tube)}
  <small>Nicht sicher? Trotzdem eintragen. Die App erinnert dich vor dem Entwickeln daran.</small><button class="primary">Eintragen</button></form>`)
- $('#tankForm').onsubmit=e=>{
-  e.preventDefault();const d=new FormData(e.target),names=[d.get('a'),d.get('b')].map(n=>n.trim()).filter(Boolean)
-  if(!names.length)return toast('Trag mindestens einen Film ein.')
-  dialog.close();registerTank({names,process:d.get('process'),tube:d.has('tube')})
+ const form=$('#tankForm')
+ form.oninput=e=>{
+  const el=e.target
+  if(!pickFilm(t,el)){if(el.name==='tube')t.tube=el.checked;else t.rolls=+el.value}
+  if(el.tagName==='SELECT'){const at=[...form.querySelectorAll('select')].indexOf(el);tankForm(t);$('#tankForm').querySelectorAll('select')[at]?.focus()}
+ }
+ form.onsubmit=e=>{
+  e.preventDefault();const process=processes(t)
+  if(!process)return toast('Wähl bitte jeden Film aus.')
+  if(process==='mix')return toast('Farbe und Schwarzweiß gehören nicht in dieselbe Dose.')
+  dialog.close();registerTank({names:t.names.slice(0,t.rolls).map(n=>n.trim()),process,tube:t.tube})
  }
 }
-const nameList=id=>`<datalist id="${id}">${[...new Set([...data.films.map(f=>f.name),...shoot.stock.map(f=>f.name)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`
 function resume(){
  const a=data.paused
  return a?`<div class="resume">${row('resume','clock',(a.kind==='load'?'Dose laden':a.preview?'Probelauf':'Entwicklung')+' fortsetzen',(a.r?.name||'Wechselsack')+' · Station '+(course.route(a).indexOf(a.at)+1)+': '+course.names[a.at])}</div>`:''
@@ -357,9 +382,7 @@ function loadStart(a){
  ${!a.preview&&!data.practiced.load?tip('Noch nie mit dem Wechselsack gearbeitet? Übe zuerst mit einem Opferfilm. Das Einspulen ist der Schritt, bei dem die meisten Anfänger Bilder verlieren.','Mein Rat'):''}
  ${choice('bag','Wo spulst du ein?',a.bag,[['yes','Im Wechselsack','Hände im Sack, Licht im Raum bleibt an'],['no','Im dunklen Raum','Absolut dunkel, ohne Handy']])}
  ${choice('rolls','Wie viele Filme kommen in die Dose?',a.rolls,[['1','Ein Film','Für das erste Mal entspannter'],['2','Zwei Filme','Nur mit gleichem Prozess']])}
- ${a.preview?'':`${choice('process','Welcher Prozess steht auf der Patrone?',a.process,[['C-41','C-41 · Farbe','Auch manche Schwarzweißfilme, etwa XP2'],['SW','Schwarzweiß','Nur Filme mit gleicher Entwicklungszeit zusammen']])}
- ${Array.from({length:a.rolls},(_,i)=>`<label>Film ${i+1}, so wie er auf der Patrone steht<input data-film="${i}" maxlength="60" list="filmNames" value="${esc(a.names[i])}" placeholder="z. B. Kodak Gold 200"></label>`).join('')}
- ${nameList('filmNames')}
+ ${a.preview?'':`${Array.from({length:a.rolls},(_,i)=>filmPick(i,a.names[i],a.kinds?.[i])).join('')}
  ${stop('Farbfilm und klassischer Schwarzweißfilm dürfen nie in dieselbe Dose. Einer von beiden wäre zerstört.','Nicht mischen')}`}`,{next:'nextStation',label:'Zu den Utensilien'})
 }
 // Hands are inside the bag: everything fits one list, nothing has to be touched. Tapping only marks the place.
@@ -494,7 +517,10 @@ main.addEventListener('change',e=>{
  if(data.run.at==='go'&&['sound','speak'].includes(t.name)){data.lab[t.name]=t.checked;save()}
 })
 main.addEventListener('input',e=>{
- if(data.run&&e.target.dataset.film){data.run.names[e.target.dataset.film]=e.target.value;save();return}
+ const el=e.target
+ if(!data.run||!pickFilm(data.run,el))return
+ save()
+ if(el.tagName==='SELECT'){const y=scrollY;station();window.scrollTo(0,y)}
 })
 function nextStation(){
  const a=data.run,missing=open_()
@@ -502,7 +528,12 @@ function nextStation(){
   const el=missing[0].closest('.item');el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('look')
   return toast('Das ist noch offen. Erst abhaken, wenn es wirklich stimmt.')
  }
- if(a.at==='lstart'&&!a.preview&&a.names.slice(0,a.rolls).some(n=>!n.trim()))return toast('Trag bitte ein, was auf der Patrone steht.')
+ if(a.at==='lstart'&&!a.preview){
+  const process=processes(a)
+  if(!process)return toast('Wähl bitte jeden Film aus.')
+  if(process==='mix')return toast('Farbe und Schwarzweiß gehören nicht in dieselbe Dose.')
+  a.process=process
+ }
  if(a.at==='start'){
   if(!a.loaded)return toast(a.preview?'Sag mir zuerst, ob schon eine Dose geladen ist.':'Wähl zuerst die Dose aus.')
   if(!refresh())return station()
