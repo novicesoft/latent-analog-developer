@@ -214,7 +214,9 @@
       {
         "title": "Vorwärmen",
         "duration": 300,
-        "tip": "Dose mit temperiertem Wasser füllen (±1 °C). Verfärbtes Wasser kann von der Lichthofschutzschicht kommen. Danach vollständig ausgießen."
+        "tip": "Dose mit temperiertem Wasser füllen (±1 °C). Verfärbtes Wasser kann von der Lichthofschutzschicht kommen. Danach vollständig ausgießen.",
+        "drain": 10,
+        "slack": 0.5
       },
       {
         "title": "Farbentwicklung",
@@ -224,12 +226,17 @@
         "every": 15,
         "action": "Langsam fortlaufend kippen",
         "again": "1× behutsam kippen",
-        "tip": "±1 °C. Luftblasen leicht abklopfen. Nach jedem Kippen zurück ins Wasserbad. Zeit inklusive Badwechsel. CD getrennt in die zugehörige Flasche zurückgeben."
+        "tip": "±1 °C. Luftblasen leicht abklopfen. Nach jedem Kippen zurück ins Wasserbad. Zeit inklusive Badwechsel. CD getrennt in die zugehörige Flasche zurückgeben.",
+        "drain": 10
       },
       {
         "title": "Zwischenwäsche",
         "duration": 30,
-        "tip": "Mit warmem Wasser (±5 °C) spülen, damit möglichst wenig Entwickler ins Bleichfixierbad gelangt."
+        "tip": "Mit warmem Wasser (±5 °C) spülen, damit möglichst wenig Entwickler ins Bleichfixierbad gelangt.",
+        "drain": 10,
+        "slack": 0.5,
+        "initial": 20,
+        "action": "Fortlaufend kippen"
       },
       {
         "title": "Bleichfixieren",
@@ -239,17 +246,29 @@
         "every": 15,
         "action": "Langsam fortlaufend kippen",
         "again": "1× behutsam kippen",
-        "tip": "BX bei ±2 °C. Der Kipprhythmus ist ein Vorschlag analog zum Entwickler. Mindestzeit einhalten, sonst kann Rest­silber zurückbleiben. BX separat zurückgeben."
+        "tip": "BX bei ±2 °C. Der Kipprhythmus ist ein Vorschlag analog zum Entwickler. Mindestzeit einhalten, sonst kann Rest­silber zurückbleiben. BX separat zurückgeben.",
+        "drain": 10,
+        "slack": 0.5
       },
       {
         "title": "Schlusswässerung",
         "duration": 360,
-        "tip": "Bei 30–40 °C gründlich mit frischem Wasser spülen. Rückstände können die Haltbarkeit beeinträchtigen."
+        "tip": "Bei 30–40 °C gründlich mit frischem Wasser spülen. Rückstände können die Haltbarkeit beeinträchtigen.",
+        "drain": 10,
+        "slack": 0.5,
+        "every": 60,
+        "repeat": 10,
+        "action": "Wasser wechseln",
+        "verb": "Wasserwechsel"
       },
       {
         "title": "Stabilisieren",
         "duration": 60,
-        "tip": "STAB bei 20–40 °C. Film vollständig benetzen. Vermeide Schaum und spüle das Schlussbad nicht wieder ab."
+        "tip": "STAB bei 20–40 °C. Film vollständig benetzen. Vermeide Schaum und spüle das Schlussbad nicht wieder ab.",
+        "drain": 10,
+        "slack": 0.5,
+        "initial": 50,
+        "action": "Langsam heben und senken"
       }
     ]
   },
@@ -285,7 +304,9 @@
       {
         "title": "Vorwärmen",
         "duration": 300,
-        "tip": "Dose mit temperiertem Wasser füllen (±1 °C). Verfärbtes Wasser kann von der Lichthofschutzschicht kommen. Danach vollständig ausgießen."
+        "tip": "Dose mit temperiertem Wasser füllen (±1 °C). Verfärbtes Wasser kann von der Lichthofschutzschicht kommen. Danach vollständig ausgießen.",
+        "drain": 10,
+        "slack": 0.5
       },
       {
         "title": "Farbentwicklung",
@@ -295,12 +316,17 @@
         "every": 15,
         "action": "Langsam fortlaufend kippen",
         "again": "1× behutsam kippen",
-        "tip": "±1 °C. Luftblasen leicht abklopfen. Nach jedem Kippen zurück ins Wasserbad. Zeit inklusive Badwechsel. CD getrennt in die zugehörige Flasche zurückgeben."
+        "tip": "±1 °C. Luftblasen leicht abklopfen. Nach jedem Kippen zurück ins Wasserbad. Zeit inklusive Badwechsel. CD getrennt in die zugehörige Flasche zurückgeben.",
+        "drain": 10
       },
       {
         "title": "Zwischenwäsche",
         "duration": 30,
-        "tip": "Mit warmem Wasser (±5 °C) spülen, damit möglichst wenig Entwickler ins Bleichfixierbad gelangt."
+        "tip": "Mit warmem Wasser (±5 °C) spülen, damit möglichst wenig Entwickler ins Bleichfixierbad gelangt.",
+        "drain": 10,
+        "slack": 0.5,
+        "initial": 20,
+        "action": "Fortlaufend kippen"
       },
       {
         "title": "Bleichfixieren",
@@ -310,17 +336,29 @@
         "every": 15,
         "action": "Langsam fortlaufend kippen",
         "again": "1× behutsam kippen",
-        "tip": "BX bei ±2 °C. Der Kipprhythmus ist ein Vorschlag analog zum Entwickler. Mindestzeit einhalten, sonst kann Rest­silber zurückbleiben. BX separat zurückgeben."
+        "tip": "BX bei ±2 °C. Der Kipprhythmus ist ein Vorschlag analog zum Entwickler. Mindestzeit einhalten, sonst kann Rest­silber zurückbleiben. BX separat zurückgeben.",
+        "drain": 10,
+        "slack": 0.5
       },
       {
         "title": "Schlusswässerung",
         "duration": 360,
-        "tip": "Bei 30–40 °C gründlich mit frischem Wasser spülen. Rückstände können die Haltbarkeit beeinträchtigen."
+        "tip": "Bei 30–40 °C gründlich mit frischem Wasser spülen. Rückstände können die Haltbarkeit beeinträchtigen.",
+        "drain": 10,
+        "slack": 0.5,
+        "every": 60,
+        "repeat": 10,
+        "action": "Wasser wechseln",
+        "verb": "Wasserwechsel"
       },
       {
         "title": "Stabilisieren",
         "duration": 60,
-        "tip": "STAB bei 20–40 °C. Film vollständig benetzen. Vermeide Schaum und spüle das Schlussbad nicht wieder ab."
+        "tip": "STAB bei 20–40 °C. Film vollständig benetzen. Vermeide Schaum und spüle das Schlussbad nicht wieder ab.",
+        "drain": 10,
+        "slack": 0.5,
+        "initial": 50,
+        "action": "Langsam heben und senken"
       }
     ]
   }
