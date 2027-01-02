@@ -42,3 +42,11 @@ export function cue(step,t){
   const next=step.every-elapsed
   return {text:active?(step.again||step.action):t+next<end-(step.drain||0)?(step.verb||'Kippen')+' in '+clock(next):'Letztes Intervall',signal:active&&elapsed===0}
 }
+// Practice may run faster. "started" is shifted on every change, so elapsed time never jumps.
+export const passed=(a,now)=>a.started?Math.max(0,(now-a.started)/1000*(a.preview&&a.speed||1)):0
+export function pace(a,speed,now,at=passed(a,now)){
+ if(!a.preview||!a.started)return
+ a.speed=speed;a.started=now-at/speed*1000
+}
+// The last seconds always run in real time: the bath change is what practice is for.
+export const lead=25
