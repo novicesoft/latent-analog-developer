@@ -170,3 +170,16 @@ test('practice time can run faster without jumps, a real run never can',()=>{
  const real={preview:false,started:1000,speed:20}
  pace(real,20,11000);assert.equal(real.started,1000);assert.equal(passed(real,11000),10)
 })
+test('film lists cover every known film under its own process, without duplicates',()=>{
+ for(const f of shoot.stock)assert.ok(shoot.rolls[f.process].includes(f.name),f.name)
+ const all=Object.values(shoot.rolls).flat()
+ assert.equal(new Set(all).size,all.length)
+ assert.ok(shoot.rolls['C-41'].includes('Ilford XP2 Super'))
+ assert.ok(course.recommend({process:'SW',names:['Ilford HP5 Plus']}))
+ const p=shoot.processOf
+ assert.deepEqual(['Kodak Gold 200','Ilford XP2 Super','Ilford HP5 Plus','Lomo'].map(n=>p(n)),['C-41','C-41','SW',''])
+ assert.equal(p('Lomo',[{name:'Lomo',process:'C-41'}]),'C-41')
+ assert.equal(shoot.shared(['C-41','C-41']),'C-41')
+ assert.equal(shoot.shared(['C-41','SW']),'mix')
+ for(const l of [[],[''],['C-41','']])assert.equal(shoot.shared(l),'')
+})
