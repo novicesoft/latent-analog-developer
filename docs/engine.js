@@ -25,13 +25,20 @@ export function plan(recipe, ei, used, rolls, volume) {
   }
   return {r,error}
 }
+// drain: seconds already included in the bath time for emptying. slack: tolerated overrun as a fraction.
 export function cue(step,t){
-  if(t>=step.duration) return {text:'Zeit um · Bad beenden',signal:t===step.duration}
+  const end=step.duration
+  if(t>=end){
+    const limit=Math.floor(end*(1+(step.slack||0)))
+    const text=step.slack&&t<=limit?'Mindestzeit erreicht · bis '+clock(limit)+' unkritisch':step.developer?'Zeit um · Sofort Bad wechseln':'Zeit um · Bad wechseln'
+    return {text,signal:t===end,phase:'over'}
+  }
+  if(step.drain&&t>=end-step.drain) return {text:'Jetzt ausgießen',signal:t===end-step.drain,phase:'drain'}
   if(!step.action) return {text:'Bad läuft',signal:false}
   if(t<step.initial) return {text:step.action+' · '+(step.initial-t)+' s',signal:t===0}
   if(!step.every) return {text:'Ruhen lassen',signal:false}
   const elapsed=t%step.every
   const active=t-elapsed>step.initial && elapsed<(step.repeat||3)
   const next=step.every-elapsed
-  return {text:active?(step.again||step.action):t+next<step.duration?'Kippen in '+clock(next):'Letztes Intervall',signal:active&&elapsed===0}
+  return {text:active?(step.again||step.action):t+next<end-(step.drain||0)?(step.verb||'Kippen')+' in '+clock(next):'Letztes Intervall',signal:active&&elapsed===0}
 }
