@@ -7,8 +7,8 @@
 Die App folgt dem Weg eines Bildes, jede Phase hat ihren eigenen Bereich:
 
 1. **Foto** · ISO, Licht und Korrekturfilter (85 / 80A), Grundregeln beim Belichten, belichtete Rollen vormerken.
-2. **Dose** · Film im Wechselsack oder Dunkelraum einspulen, mit Übungsdurchgang am Opferfilm. Geladene Dosen werden eingetragen.
-3. **Entwickeln** · Zehn Stationen: Ausgangslage, Utensilien, Arbeitsplatz, Dose prüfen, Chemie, Temperatur, letzte Kontrolle, Bäder, Aufhängen, Aufräumen. Der Probelauf nutzt dieselben Stationen mit Wasser und bucht keinen Verbrauch. Offene Punkte und Temperaturen außerhalb der Toleranz halten den Ablauf an.
+2. **Dose** · Film im Wechselsack oder Dunkelraum einspulen, mit Übungsdurchgang am Opferfilm. Geladene Dosen werden eingetragen. Start und Entwickeln führen danach mit dieser Dose und einem passenden Rezept weiter.
+3. **Entwickeln** · Zehn Stationen: Ausgangslage, Utensilien, Arbeitsplatz, Dose prüfen, Chemie, Temperatur, letzte Kontrolle, Bäder, Aufhängen, Aufräumen. Der Probelauf nutzt dieselben Stationen mit Wasser und bucht keinen Verbrauch. Offene Punkte halten den Ablauf an. Die Temperatur wird abgehakt, der erlaubte Bereich steht dabei. Jeder Schritt hat ein Bild. Jedes Bad wird vorab bis zu einem mit der Waage gesetzten Strich in einen Becher gefüllt. Im Probelauf kann die Uhr schneller laufen, der Badwechsel bleibt in echter Zeit.
 4. **Scan** · Negative beurteilen, Scan-Tipps, Notizen.
 
 Vor den Bädern lässt sich jeder Durchgang unterbrechen. Ab dem ersten Bad läuft die Uhr auch bei gesperrtem Bildschirm rechnerisch weiter, Signale können aber ausfallen. Browser offen halten und zweite Uhr bereitstellen.
@@ -27,7 +27,7 @@ Statisches Hosting über GitHub Pages aus dem Stammverzeichnis des Branches `gh-
 
 ## Entwicklung
 
-Mit Node 22.12+ oder 24 die Tests über `node --test test.mjs` ausführen. Für lokale Nutzung `python3 -m http.server 8000 --directory docs --bind 127.0.0.1` und localhost:8000 öffnen. Die auslieferbaren Vorlagen stehen in docs/recipes.json, Kurstexte in docs/course.js, Belichtungshilfe in docs/shoot.js. Alle Zeiten in Sekunden. Bei Änderungen den Cache-Namen in docs/sw.js erhöhen. Alte App-Tabs schließen, damit das Update aktiviert wird.
+Mit Node 22.12+ oder 24 die Tests über `node --test test.mjs` ausführen. Für lokale Nutzung `python3 -m http.server 8000 --directory docs --bind 127.0.0.1` und localhost:8000 öffnen. Die auslieferbaren Vorlagen stehen in docs/recipes.json, Kurstexte in docs/course.js, Belichtungshilfe in docs/shoot.js, Zeichnungen in docs/pictures.js. Alle Zeiten in Sekunden. Bei Änderungen den Cache-Namen in docs/sw.js erhöhen. Alte App-Tabs schließen, damit das Update aktiviert wird.
 
 Lizenz siehe [LICENSE](LICENSE).
 

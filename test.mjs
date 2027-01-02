@@ -1,7 +1,8 @@
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {cue,plan,clock,blank} from './docs/engine.js'
+import {cue,plan,clock,blank,passed,pace} from './docs/engine.js'
+import {pic,has,itemPics,darkPics,basicPics,all} from './docs/pictures.js'
 import * as course from './docs/course.js'
 import * as shoot from './docs/shoot.js'
 const [dd,id,sol,c30,c38]=JSON.parse(readFileSync('docs/recipes.json'))
@@ -44,11 +45,19 @@ const ctx=(r,o={})=>({r,vol:600,rolls:2,loaded:true,fresh:true,preview:false,use
 test('ADOX mixing: every part once, in order, one litre per bath, water at most 45 °C',()=>{
  for(const r of [c30,c38]){
   const names=course.mixing(ctx(r)).map(s=>s.name), all=names.join('|')
-  const at=['400 ml Wasser','CD Part 1,','CD Part 2,','CD Part 3,','600 ml Wasser','BX Part 1,','BX Part 2,','800 ml Wasser','STAB,'].map(n=>names.findIndex(x=>x.includes(n)))
+  const at=['400 ml Wasser','„CD Part 1“','„CD Part 2“','„CD Part 3“','600 ml Wasser','„BX Part 1“','„BX Part 2“','800 ml','„STAB“'].map(n=>names.findIndex(x=>x.includes(n)))
   assert.ok(at.every((v,i)=>v>(at[i-1]??0)),at.join())
   for(const [,t] of all.matchAll(/mit (\d+) °C/g))assert.ok(+t<=45)
  }
- assert.doesNotMatch(course.mixing(ctx(c30,{preview:true})).map(s=>s.name).join('|'),/ganze Flasche/)
+ assert.doesNotMatch(course.mixing(ctx(c30,{preview:true})).map(s=>s.name).join('|'),/Fläschchen „/)
+ // Every bath ends at exactly one litre, each part adds 200 ml, and practice has the same steps.
+ for(const preview of [true,false])for(const b of course.baths){
+  const l=[...new Set(course.mixing(ctx(c30,{preview})).filter(s=>s.bath===b.id).map(s=>s.level).filter(Boolean))]
+  assert.equal(l.at(-1),1000)
+  assert.ok(l.every((v,i)=>!i||v-l[i-1]===200))
+  assert.ok(b.sum.startsWith(l[0]+' ml'))
+ }
+ assert.equal(course.mixing(ctx(c30)).length,course.mixing(ctx(c30,{preview:true})).length+1)
 })
 test('a loaded tank is never used for practice and never opened to check',()=>{
  const ids=o=>course.film(ctx(c30,o)).map(i=>i.id)
@@ -59,9 +68,11 @@ test('a loaded tank is never used for practice and never opened to check',()=>{
  assert.ok(!gear({preview:true}).includes('g-tank'))
  for(const id of ['g-towel','g-clips','g-gloves','g-kit'])assert.ok(gear({}).includes(id),id)
 })
-test('temperature gate',()=>{
- const [cd,bx]=course.probes(ctx(c30))
- for(const [p,v,ok] of [[cd,'30,9',true],[cd,'31.1',false],[cd,'28,9',false],[cd,'',false],[cd,'warm',false],[bx,'28',true],[bx,'32,1',false]])assert.equal(course.judge(p,v).ok,ok,v)
+test('temperature is ticked with the allowed range spelled out',()=>{
+ const n=r=>course.probes(ctx(r)).map(i=>i.name.match(/hat (.*)/)[1])
+ assert.deepEqual(n(c30),['29 bis 31 °C','28 bis 32 °C'])
+ assert.deepEqual(n(c38),['37 bis 39 °C','36 bis 40 °C'])
+ assert.deepEqual(n(dd),['19,5 bis 20,5 °C'])
 })
 test('one-tap handover after developer, every bundled step has guidance and unique check ids',()=>{
  assert.deepEqual(c30.steps.map((_,i)=>course.handover(c30,i)),[false,true,true,false,false,false])
@@ -70,7 +81,7 @@ test('one-tap handover after developer, every bundled step has guidance and uniq
   for(const s of r.steps)assert.ok(course.guide(r,s).why,s.title)
   for(const preview of [true,false])for(const loaded of [true,false]){
    const c=ctx(r,{preview,loaded})
-   const ids=[...course.gear(c).flatMap(g=>g[1]),...['place','film','temperature','go','dry','clean'].flatMap(k=>course[k](c))].map(i=>i.id)
+   const ids=[...course.gear(c).flatMap(g=>g[1]),...['place','film','temperature','probes','portion','go','dry','clean'].flatMap(k=>course[k](c))].map(i=>i.id)
    assert.equal(new Set(ids).size,ids.length)
   }
  }
@@ -110,5 +121,52 @@ test('cine film is flagged, CineStill is not',()=>{
 })
 test('offline cache contains every module',()=>{
  const sw=readFileSync('docs/sw.js','utf8')
- for(const f of ['app','engine','course','shoot','art'])assert.ok(sw.includes(`./${f}.js'`),f)
+ for(const f of ['app','engine','course','shoot','art','pictures'])assert.ok(sw.includes(`./${f}.js'`),f)
+})
+test('a loaded tank leads to a matching recipe',()=>{
+ const t=(process,...names)=>({process,names})
+ const two=t('C-41','Kodak Gold 200','Kodak Gold 200')
+ assert.equal(course.label(two.names),'2 × Kodak Gold 200')
+ assert.equal(course.label(['A','B']),'A + B')
+ assert.equal(course.recommend(two).id,'c30')
+ assert.ok(course.fits(two,c38)&&!course.fits(two,dd))
+ assert.equal(course.recommend(t('SW','HP5')).id,'dd')
+ assert.equal(course.recommend(t('SW','Ilford HP5 Plus','Kodak Tri-X 400')),null)
+ assert.ok(!course.fits(t('SW','Ilford HP5 Plus'),c30))
+})
+
+test('every checklist item, mixing step and hand movement has a picture that exists',()=>{
+ const ok=(k,who)=>{assert.ok(k&&has(k),`${who}: ${k}`);assert.doesNotMatch(pic(k),/NaN|undefined/,k)}
+ for(const r of [dd,id,sol,c30,c38])for(const preview of [true,false])for(const loaded of [true,false])for(const fresh of [true,false]){
+  const c=ctx(r,{preview,loaded,fresh,tank:{names:['Kodak Gold 200'],tube:true}})
+  for(const i of [...course.gear(c).flatMap(g=>g[1]),...['place','film','temperature','probes','portion','go','dry','clean'].flatMap(k=>course[k](c))])ok(itemPics[i.id],i.id)
+  for(const m of course.mixing(c))ok(m.pic,m.name)
+  for(const s of r.steps){const g=course.guide(r,s);ok(g.in,s.title);ok(g.outPic,s.title);assert.ok(g.out,s.title);assert.ok(g.how.length);for(const [p,t] of g.how){ok(p,s.title);assert.ok(t)}}
+ }
+ for(const bag of [true,false])for(const preview of [true,false]){
+  const c={rolls:2,bag,preview,names:['A','B']}
+  for(const k of ['lgear','ldry','lbag','llabel'])for(const i of course[k](c))ok(itemPics[i.id],i.id)
+  assert.equal(course.dark(c).length,darkPics.length)
+ }
+ assert.equal(shoot.basics.length,basicPics.length)
+ for(const k of [...darkPics,...basicPics])ok(k,k)
+ assert.ok(all.length>80)
+})
+test('each bath is measured before the clock starts and goes back into its own bottle',()=>{
+ const c=ctx(c30),text=JSON.stringify([course.place(c),course.portion(c)])
+ assert.match(text,/600 g Wasser/)
+ assert.deepEqual(course.portion(c).slice(0,3).map(i=>i.name.match(/Flasche (\d).*Becher (\d)/).slice(1).join()),['1,1','2,2','3,3'])
+ assert.deepEqual(course.portion(ctx(dd)),[])
+ for(const [t,out,p] of [['Farbentwicklung','Zurück in Flasche 1 · CD','back:CD'],['Bleichfixieren','Zurück in Flasche 2 · BX','back:BX'],['Stabilisieren','Zurück in Flasche 3 · STAB','back:STAB']]){
+  const g=course.guide(c30,{title:t});assert.equal(g.out,out);assert.equal(g.outPic,p)
+ }
+ assert.match(course.guide(c30,{title:'Zwischenwäsche'}).out,/Abfall/)
+})
+test('practice time can run faster without jumps, a real run never can',()=>{
+ const a={preview:true,started:1000}
+ assert.equal(passed(a,11000),10)
+ pace(a,20,11000);assert.equal(passed(a,11000),10);assert.equal(passed(a,12000),30)
+ pace(a,1,12000);assert.equal(passed(a,13000),31)
+ const real={preview:false,started:1000,speed:20}
+ pace(real,20,11000);assert.equal(real.started,1000);assert.equal(passed(real,11000),10)
 })

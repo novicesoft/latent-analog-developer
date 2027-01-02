@@ -1,7 +1,8 @@
 import {landscape,roll} from './art.js'
-import {blank,stage,clock,plan,cue} from './engine.js'
+import {blank,stage,clock,plan,cue,passed,pace,lead} from './engine.js'
 import * as course from './course.js'
 import * as shoot from './shoot.js'
+import {pic,parts,itemPics,darkPics,basicPics} from './pictures.js'
 const $=s=>document.querySelector(s), main=$('main'), dialog=$('dialog')
 const paths={
  book:'M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15',
@@ -40,7 +41,7 @@ let data={recipes:[],films:[],archive:[],stock:[],lab:{one:300,two:600,used:0,da
 try{data=JSON.parse(localStorage.getItem(key))||data}catch{}
 data.practiced??={};data.tanks??=[]
 // A run saved by an older version has no stations. It was already past the preparation.
-if(data.run&&!data.run.at)Object.assign(data.run,{at:'bath',checks:{},temps:{},sub:0,log:[]})
+if(data.run&&!data.run.at)Object.assign(data.run,{at:'bath',checks:{},sub:0,log:[]})
 function save(){
  try{localStorage.setItem(key,JSON.stringify(data));return true}
  catch{alert('Speicherung nicht möglich. Prüfe freien Speicher und Browserrechte.');return false}
@@ -67,14 +68,15 @@ function page(html,p=tab,scroll=true){
  main.innerHTML=html
  if(scroll)window.scrollTo(0,0)
 }
-const extra=()=>btn('new',icon('plus')+'<span><span class="hide-small">Neues </span>Rezept</span>','primary')
+const extra=()=>btn('new',icon('plus')+'<span><span class="hide-small">Neues </span>Rezept</span>',data.tanks.length?'outline':'primary')
 function home(reset=true){
  const cards=recipes().filter(r=>!filter||[null,r.process==='SW',r.process==='C-41',own(r)][filter])
- page(title('Was entwickeln wir heute?',extra())+resume()+`<section class="hero"></section>
- <div class="line"><h2>Alle Rezepte <span class="muted" style="font:15px var(--mono)">(${cards.length})</span></h2>${btn('import','Importieren','muted')}</div>
+ const tanks=data.tanks.length
+ page(title(tanks?'Weiter mit deiner Dose':'Was entwickeln wir heute?',extra())+resume()+`${tanks?`<div class="nextup">${tankCards()}</div>`:'<section class="hero"></section>'}
+ <div class="line"><h2>${tanks?'Oder ein anderes Rezept':'Alle Rezepte'} <span class="muted" style="font:15px var(--mono)">(${cards.length})</span></h2>${btn('import','Importieren','muted')}</div>
  ${tabs(['Alle','Schwarzweiß','C-41','Eigene'],filter,'filter')}
  <div class="grid">${cards.map(r=>btn('open:'+r.id,`<span class="thumb">${roll(r)}</span><span><span class="eyebrow">${format(r)} · ${r.temp} °C</span><b>${esc(r.batch?r.chemistry:r.name)}</b><small>${own(r)?'Eigenes Rezept · ':''}${r.batch?'1 Liter · '+(r.temp===30?'Handentwicklung':'Schneller Prozess'):r.table?'EI '+Object.keys(r.table).join(' / '):esc(r.film)+' · EI '+r.ei}</small></span><span class="end">${icon('right')}</span>`,'card')).join('')||stack('<p>Kopiere ein Standardrezept oder starte mit einem leeren Rezept.</p>'+extra())}</div><div class="below">${row('lab','lab','Mein Labor','Füllmengen, Chemie-Zähler, Signale')}</div>`,'book',reset)
- cover()
+ if(!tanks)cover()
 }
 // Home follows the way of a picture: expose, load, develop, scan.
 function overview(){
@@ -83,7 +85,7 @@ function overview(){
  ['tanks','Dose laden','Den Film im Wechselsack auf die Spirale bringen. Ohne Licht, ohne Eile.',data.tanks.length?data.tanks.length+(data.tanks.length===1?' Dose ist':' Dosen sind')+' geladen':''],
  ['book','Entwickeln','Geführt durch jedes Bad, erst als Probelauf mit Wasser, dann mit Film.',l.date?`C-41-Ansatz: ${l.used} von 16 Filmen`:''],
  ['archive','Scannen','Trockene Negative beurteilen, digitalisieren, Notizen festhalten.',open?open+' noch nicht gescannt':'']]
- page(`<h1>Vom Motiv zum Negativ</h1><p class="lead">Vier Schritte, immer in dieser Reihenfolge. Jeder hat seinen eigenen Bereich, und zwischen ihnen darfst du Tage vergehen lassen.</p>${resume()}
+ page(`<h1>Vom Motiv zum Negativ</h1><p class="lead">Vier Schritte, immer in dieser Reihenfolge. Jeder hat seinen eigenen Bereich, und zwischen ihnen darfst du Tage vergehen lassen.</p>${resume()}${data.tanks.length?`<div class="nextup">${tankCards()}</div>`:''}
  <ol class="way">${way.map(([k,t,x,n],i)=>`<li>${btn(k,`<span class="no">${i+1}</span><span><b>${t}</b><small>${x}</small>${n?`<em>${n}</em>`:''}</span><span class="end">${icon('right')}</span>`,'card')}</li>`).join('')}</ol>`,'home')
 }
 function tanksPage(){
@@ -101,8 +103,7 @@ function tankForm(){
  $('#tankForm').onsubmit=e=>{
   e.preventDefault();const d=new FormData(e.target),names=[d.get('a'),d.get('b')].map(n=>n.trim()).filter(Boolean)
   if(!names.length)return toast('Trag mindestens einen Film ein.')
-  data.tanks.push({id:uid(),names,rolls:names.length,process:d.get('process'),tube:d.has('tube'),date:Date.now(),entered:true})
-  save();dialog.close();tanksPage()
+  dialog.close();registerTank({names,process:d.get('process'),tube:d.has('tube')})
  }
 }
 const nameList=id=>`<datalist id="${id}">${[...new Set([...data.films.map(f=>f.name),...shoot.stock.map(f=>f.name)])].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`
@@ -149,7 +150,7 @@ function stockPage(scroll=true){
  ${f.cine?stop('Kinofilm kann eine schwarze Remjet-Schicht tragen. Sie muss vor dem C-41-Prozess herunter, sonst verschmutzt sie Chemie und Film. Neuere Kodak-Ware gibt es auch ohne. Steht auf der Packung nichts dazu, frag den Händler.','Vor dem Entwickeln klären'):''}
  ${btn('preset:'+shot.film,icon('check')+'Film ist voll · Rolle vormerken','primary')}`)}
  ${stack(`<div class="line"><h2>Belichtete Rollen</h2>${btn('addfilm',icon('plus')+'Andere')}</div>${data.films.map(f=>row('editfilm:'+f.id,'film',f.name,'ISO '+f.iso+' · EI '+f.ei+' · '+format(f)+' · '+f.qty+(f.qty===1?' Rolle':' Rollen'))).join('')||'<p>Noch keine. Wenn ein Film voll ist, merk ihn hier vor.</p>'}${data.films.length?btn('tanks','Weiter: Dose laden'+icon('arrow')):''}`)}</div>
- ${stack('<h2>Worauf es ankommt</h2>'+shoot.basics.map(([t,x],i)=>`<details ${i<1?'open':''}><summary>${t}</summary><p>${x}</p></details>`).join(''))}</div>`,'film',scroll)
+ ${stack('<h2>Worauf es ankommt</h2>'+shoot.basics.map(([t,x],i)=>`<details ${i<1?'open':''}><summary>${t}</summary>${pic(basicPics[i],'pic side')}<p>${x}</p></details>`).join(''))}</div>`,'film',scroll)
  $('#shot').onchange=e=>{shot[e.target.name]=e.target.name==='film'?+e.target.value:e.target.value;stockPage(false)}
 }
 function filmForm(f={}){
@@ -191,9 +192,15 @@ function chemical(i){
 }
 const looks=['Ausgewogen','Weiche Tonwerte','Kräftiger Kontrast','Maximale Details']
 const advice=['Halte die Mitteltöne natürlich. Prüfe die hellsten und dunkelsten Stellen vor jeder Korrektur.','Hebe tiefe Schatten behutsam an und flache die Kurve in den Lichtern ab. So bleiben feine Übergänge erhalten.','Nutze nach dem Scannen eine leichte S-Kurve. Überprüfe, dass schwarze Flächen noch Zeichnung haben.','Scanne ohne Schärfung oder Rauschfilter. Vergleiche einen Ausschnitt bei 100 % und schärfe erst für die Ausgabe.']
-function openRecipe(id){
+const plain=r=>({id:r.id,ei:r.ei,iso:r.iso,film:r.film,rolls:1,look:0,stock:'',light:'Gemischt',tank:''})
+function forTank(r,t){
+ const iso=r.batch&&shoot.stock.find(f=>f.name===t.names[0])?.iso||r.iso
+ return {...plain(r),tank:t.id,rolls:t.rolls,film:course.label(t.names),iso,ei:r.batch?iso:r.ei}
+}
+function openRecipe(id,t){
  const r=find(id)
- config={id,ei:r.ei,iso:r.iso,film:r.film,rolls:1,look:0,stock:'',light:'Gemischt'}
+ t??=data.tanks.find(t=>course.fits(t,r))
+ config=t?forTank(r,t):plain(r)
  detail()
 }
 function source(r){
@@ -219,19 +226,23 @@ function compute(c=config,fresh=false){
  return {r:{...r,film:c.film,iso:c.iso},error,vol}
 }
 function detail(reset=true){
- const c=config,{r,error,vol}=compute(),base=find(c.id),custom=own(base)
+ const c=config
+ if(c.tank&&!data.tanks.some(t=>t.id===c.tank))config=Object.assign(c,plain(find(c.id)))
+ const {r,error,vol}=compute(),base=find(c.id),custom=own(base),tanks=data.tanks.filter(t=>course.fits(t,base)),fixed=!!c.tank
  const filmAdvice=r.table&&c.ei>800?'Für EI 1600 oder 3200 ist DD-X unter diesen Vorlagen die passende Wahl.':r.table&&c.look===3&&c.ei<=800?'Für ausgeprägte Konturen kannst du auch das ILFOSOL-3-Rezept vergleichen.':r.batch?'Kontrolliere die Temperatur in der Lösung. Die Anzeige des Wasserbads allein reicht hier nicht.':''
  const candidates=data.films.filter(f=>f.process===r.process&&((r.batch)||f.name===base.film&&f.iso===base.iso))
  const options=[...films.filter(f=>r.batch?f[2]==='C-41':f[0]===base.film).map(f=>[f[0],f[0]]),...candidates.map(f=>[f.id,f.name+' · EI '+f.ei+' (Bestand)'])]
  if(!options.some(a=>a[0]===base.film))options.unshift([base.film,base.film])
+ options.unshift(...tanks.map(t=>['tank:'+t.id,'Geladene Dose: '+course.label(t.names)]))
  const delta=Math.log2(c.ei/c.iso), dev=r.steps.find(s=>s.developer)||r.steps[0]
  const exposure=delta>0?`${delta===1?'Eine Blende':'Ca. '+delta.toLocaleString('de-DE',{maximumFractionDigits:1})+' Blenden'} knapper belichtet. ${r.table?'Die Zeit folgt der ILFORD-Tabelle.':r.batch?'Hier bleibt C-41 bei Normalentwicklung. Für bewusstes Pushen bei 38 °C nennt ADOX +30 s je voller Blende im Farbentwickler. Lege dafür eine Variante an.':'Eigene Zeiten bleiben unverändert.'} Fehlende Schattenzeichnung lässt sich nicht zurückholen.`:delta<0?'Reichlicher belichtet. Achte beim Scan besonders auf dichte Lichter.':'EI entspricht der Nennempfindlichkeit. Bei abweichender Kameraeinstellung trage die tatsächlich verwendete Zahl ein.'
- page(back()+title(esc(r.name))+`<div class="columns"><div class="stack">
+ page(back()+title(esc(r.name))+`<div class="columns${fixed?' lead-right':''}"><div class="stack">
  ${stack(`<h2>Film &amp; Belichtung</h2><div class="stack" id="settings">
- ${select('stock','Film · 35 mm',c.stock||c.film,options)}
- <div class="fields">${r.table?select('ei','Belichtet als (EI)',c.ei,[...new Set([...Object.keys(r.table),String(c.ei)])]):num('ei','Belichtet als (EI)',c.ei,1,51200)}
- ${select('rolls','In der Dose',c.rolls,[[1,'1 Film'],[2,'2 Filme']])}</div>
- ${tip(exposure,'ISO '+c.iso+' · EI '+c.ei)}
+ ${select('stock','Film · 35 mm',c.tank?'tank:'+c.tank:c.stock||c.film,options)}
+ ${fixed?`<p>${c.rolls===1?'Ein Film':c.rolls+' Filme'} in der Dose, ${vol} ml je Bad.${r.batch?' ISO und Marke ändern bei C-41 nichts an der Zeit.':''}</p>`:''}
+ ${fixed&&r.batch?'':`<div class="fields">${r.table?select('ei','Belichtet als (EI)',c.ei,[...new Set([...Object.keys(r.table),String(c.ei)])]):num('ei','Belichtet als (EI)',c.ei,1,51200)}
+ ${fixed?'':select('rolls','In der Dose',c.rolls,[[1,'1 Film'],[2,'2 Filme']])}</div>
+ ${tip(exposure,'ISO '+c.iso+' · EI '+c.ei)}`}
  ${select('light','Licht',c.light,['Gemischt','Harte Sonne','Bedeckt','Nacht'])}
  ${select('look','Bildziel',c.look,looks.map((n,i)=>[i,n]))}
  <p>${advice[c.look]} ${lightAdvice(c.light)} ${filmAdvice} Das Bildziel beeinflusst die Scanempfehlung. Die Badzeiten bleiben gleich.</p></div>`)}
@@ -243,14 +254,16 @@ function detail(reset=true){
  ${error?tip(error,'Bitte prüfen')+(base.batch&&!compute(c,true).error?btn('begin:fresh','Mit neuem Ansatz starten'+icon('arrow'),'primary'):'')+btn('lab','Labor öffnen'):`<div class="metrics"><span><small>Temperatur</small><b>${r.temp} °C</b></span><span><small>${esc(dev.title)}</small><b>${clock(dev.duration)}</b></span><span><small>Füllmenge</small><b>${vol} ml</b></span></div>
  ${data.practiced[c.id]?`<small>Probelauf gemacht am ${new Date(data.practiced[c.id]).toLocaleDateString('de-DE')}.</small>`:tip('Der Probelauf ist Station für Station identisch mit der echten Entwicklung, nur mit Wasser und ohne Film. Wenn dabei etwas schiefgeht, kostet es nichts.','Mein Rat: erst üben')}
  ${btn('begin:practice','Probelauf ohne Film'+icon('arrow'),data.practiced[c.id]?'outline':'primary')}
- ${btn('begin:real','Film entwickeln'+icon('arrow'),data.practiced[c.id]?'primary':'outline')}
- <h3>Das brauchst du</h3>${needs({r,vol,rolls:c.rolls,loaded:false,fresh:!data.lab.date,preview:false})}
+ ${btn('begin:real',(fixed?'Diese Dose entwickeln':'Film entwickeln')+icon('arrow'),data.practiced[c.id]?'primary':'outline')}
+ <h3>Das brauchst du</h3>${needs({r,vol,rolls:c.rolls,loaded:fixed,fresh:!data.lab.date,preview:false})}
  <h3>Ablauf</h3>${stages(r)}`}
  ${source(r)}`)}
  </div></div>`,'book',reset)
  $('#settings').onchange=e=>{
   const k=e.target.name,v=e.target.value
-  if(k==='stock'){
+  if(k==='stock'&&v.startsWith('tank:')){config=forTank(base,tanks.find(t=>t.id===v.slice(5)))
+  }else if(k==='stock'){
+   if(c.tank)Object.assign(c,{tank:'',rolls:1})
    const f=candidates.find(f=>f.id===v)
    c.stock=f?.id||'';c.film=f?.name||v;c.iso=f?.iso||films.find(a=>a[0]===v)?.[1]||base.iso;c.ei=f?.ei||(v===base.film?base.ei:c.iso)
   }else if(e.target.checkValidity()) c[k]=k==='light'?v:Number(v)
@@ -268,7 +281,7 @@ function needs(c){
 const ctx=(a=data.run)=>a.kind==='load'?{rolls:a.rolls,bag:a.bag==='yes',preview:a.preview,names:a.names.slice(0,a.rolls)}:({r:a.r,vol:a.vol,rolls:a.rolls,loaded:a.loaded==='yes',fresh:a.fresh==='yes',preview:a.preview,used:data.lab.used,tank:data.tanks.find(t=>t.id===a.tank)})
 function begin(kind,from){
  const l=data.lab
- data.run={...config,preview:kind==='practice',loaded:'',fresh:kind==='fresh'||!l.date&&!l.used?'yes':'no',at:'start',sub:0,checks:{},temps:{},i:0,started:0,actual:[],log:[],...from}
+ data.run={...config,preview:kind==='practice',loaded:config.tank||kind==='practice'&&data.tanks.length?'yes':'',fresh:kind==='fresh'||!l.date&&!l.used?'yes':'no',at:'start',sub:0,checks:{},i:0,started:0,actual:[],log:[],...from}
  if(!refresh()&&!data.run.r){data.run=null;return}
  if(!save()){data.run=null;return}
  unlock();station()
@@ -279,7 +292,7 @@ function refresh(){
  if(a.tank)a.stock=''
  const {r,vol,error}=compute(a,a.fresh==='yes'&&!a.mixed)
  const t=data.tanks.find(t=>t.id===a.tank)
- if(t)r.film=t.names.join(' + ')
+ if(t)r.film=course.label(t.names)
  Object.assign(a,{r,vol,error})
  return !error
 }
@@ -288,7 +301,7 @@ const banner=a=>a.preview?`<div class="practice">${a.kind==='load'?'Übung · Nu
 const choice=(k,q,v,list)=>`<fieldset><legend>${q}</legend>${list.map(([id,t,s])=>btn(`choose:${k}:${id}`,`<span><b>${t}</b><small>${s}</small></span>`,'pick'+(String(v)===id?' on':''))).join('')}</fieldset>`
 function items(list){
  const a=data.run
- return list.map(i=>`<div class="item${i.stop?' vital':''}"><label><input type="checkbox" data-check="${i.id}" ${i.opt?'data-opt':''} ${a.checks[i.id]?'checked':''}><span><b>${esc(i.name)}${i.opt?' <em>optional</em>':''}</b><small>${esc(i.why)}</small></span></label>${i.alt?`<details><summary>Nicht da oder unsicher?</summary><p>${esc(i.alt)}</p></details>`:''}</div>`).join('')
+ return list.map(i=>`<div class="item${i.stop?' vital':''}"><label><input type="checkbox" data-check="${i.id}" ${i.opt?'data-opt':''} ${a.checks[i.id]?'checked':''}><span>${pic(itemPics[i.id],'pic side')}<b>${esc(i.name)}${i.opt?' <em>optional</em>':''}</b><small>${esc(i.why)}</small></span></label>${i.alt?`<details><summary>Nicht da oder unsicher?</summary><p>${esc(i.alt)}</p></details>`:''}</div>`).join('')
 }
 const intro={
  gear:['Was wir brauchen','Hol alles auf den Tisch und hake es ab. Erst wenn wirklich alles dasteht, fangen wir an. Mitten im Entwickler ist es zu spät, etwas zu suchen.'],
@@ -322,20 +335,21 @@ function station(){
  if(a.at==='gear')extra=btn('missing','Was fehlt noch? Liste anzeigen')
  if(a.at==='film'&&!a.preview)extra=stop('Ein Lichtblitz genügt, und alle Bilder in der Dose sind weg. Im Zweifel bleibt der Deckel zu.')
  if(a.at==='film'&&a.preview&&c.loaded)extra=stop('Deine geladene Dose ist nicht die Übungsdose.','Nicht verwechseln')
- if(a.at==='ldry')extra=`<h3>So läuft es gleich im Dunkeln</h3><p>Lies es jetzt in Ruhe. Im nächsten Schritt siehst du nur noch die Stichworte.</p><ol class="how">${course.dark(c).map(([t,x])=>`<li><b>${esc(t)}</b><br>${esc(x)}</li>`).join('')}</ol>`
+ if(a.at==='ldry')extra=`<h3>So läuft es gleich im Dunkeln</h3><p>Lies es jetzt in Ruhe. Im nächsten Schritt siehst du nur noch die Stichworte.</p><ol class="how">${course.dark(c).map(([t,x],i)=>`<li>${pic(darkPics[i],'pic side')}<b>${esc(t)}</b><br>${esc(x)}</li>`).join('')}</ol>`
+ if(a.at==='film'||a.at==='ldry')extra=`<h3>So heißen die Teile</h3>${parts()}`+extra
  if(a.at==='go')extra=`<h3>Signale</h3>${check('sound','Signaltöne',data.lab.sound)}${check('speak','Ansagen vorlesen, praktisch mit nassen Handschuhen',data.lab.speak)}${btn('test','Jetzt testen')}`
  shell(`<h1>${head}</h1><p>${text}</p>${list.map(([t,i])=>(t?`<h3>${t}</h3>`:'')+items(i)).join('')}${extra}`,
  a.at==='llabel'?{next:'tankDone',label:a.preview?'Übung abschließen':'Dose eintragen'}:a.at==='clean'?{next:'finish',label:a.preview?'Auswertung':'Abschließen'}:{next:'nextStation',label:a.at==='go'?'Alles bereit. Los geht’s':'Weiter: '+course.names[course.route(a)[course.route(a).indexOf(a.at)+1]]})
  recount()
 }
 function tankChoice(a){
- const list=data.tanks.filter(t=>t.process===a.r.process)
- return choice('tank','Welche Dose entwickeln wir?',a.loaded==='yes'?a.tank||'other':'',[...list.map(t=>[t.id,esc(t.names.join(' + ')),'Geladen am '+new Date(t.date).toLocaleDateString('de-DE')]),['other','Andere geladene Dose','Nicht in der App eingetragen. Wir prüfen sie gleich gemeinsam.']])
+ const list=data.tanks.filter(t=>course.fits(t,find(a.id)))
+ return choice('tank','Welche Dose entwickeln wir?',a.loaded==='yes'?a.tank||'other':'',[...list.map(t=>[t.id,esc(course.label(t.names)),'Geladen am '+new Date(t.date).toLocaleDateString('de-DE')]),['other','Andere geladene Dose','Nicht in der App eingetragen. Wir prüfen sie gleich gemeinsam.']])
  +btn('loadFirst',icon('film')+'Filme sind noch in der Patrone · erst Dose laden')
 }
 // --- Loading course ---
 function beginLoad(preview,from={}){
- data.run={kind:'load',preview,at:'lstart',rolls:1,bag:'yes',process:'C-41',names:['',''],checks:{},temps:{},...from}
+ data.run={kind:'load',preview,at:'lstart',rolls:1,bag:'yes',process:'C-41',names:['',''],checks:{},...from}
  if(save()){unlock();station()}else data.run=null
 }
 function loadStart(a){
@@ -369,20 +383,52 @@ function tankDone(){
   if(f)f.qty--
  }
  data.films=data.films.filter(f=>f.qty>0)
- if(!a.preview)data.tanks.push({id:uid(),tube:true,names:a.names.slice(0,a.rolls).map(n=>n.trim()),rolls:a.rolls,process:a.process,date:Date.now()})
+ if(!a.preview)return registerTank({tube:true,names:a.names.slice(0,a.rolls).map(n=>n.trim()),process:a.process})
  save()
- page(`<div class="narrow">${stack(a.preview?`<h1>Gut geübt</h1><p>Lagen alle in ihrer eigenen Rille? Dann bist du bereit. Wenn nicht, gleich noch einmal, jetzt sind die Finger warm.</p>${btn('load:practice','Noch einmal üben')}${btn('load:real','Echten Film einspulen'+icon('arrow'),'primary')}`
- :`<h1>Dose ist eingetragen</h1><p>${esc(a.names.slice(0,a.rolls).join(' + '))} · lichtdicht verschlossen. Ab jetzt bleibt der Deckel zu, bis der Film entwickelt ist.</p>
- ${data.paused?btn('resume','Entwicklung fortsetzen'+icon('arrow'),'primary'):btn(a.process==='C-41'?'open:c30':'book','Zur Entwicklung'+icon('arrow'),'primary')}${btn('load:real','Noch eine Dose laden')}`)}${btn('home','Zur Startseite','muted')}</div>`)
+ page(`<div class="narrow">${stack(`<h1>Gut geübt</h1><p>Lagen alle in ihrer eigenen Rille? Dann bist du bereit. Wenn nicht, gleich noch einmal, jetzt sind die Finger warm.</p>${btn('load:practice','Noch einmal üben')}${btn('load:real','Echten Film einspulen'+icon('arrow'),'primary')}`)}${btn('home','Zur Startseite','muted')}</div>`)
 }
+// A registered tank always leads straight on to its development.
+function registerTank(t){
+ Object.assign(t,{id:uid(),rolls:t.names.length,date:Date.now()})
+ data.tanks.push(t)
+ const p=data.paused,waiting=p&&p.kind!=='load'&&!p.preview&&p.r.process===t.process
+ if(waiting)Object.assign(p,{tank:t.id,loaded:'yes',rolls:t.rolls})
+ save()
+ page(`<div class="narrow"><h1>Dose ist eingetragen</h1><p class="lead">Ab jetzt bleibt der Deckel zu, bis der Film entwickelt ist. So geht es weiter:</p>
+ ${waiting?stack(btn('resume','Begonnene Entwicklung fortsetzen'+icon('arrow'),'primary')):tankCard(t)}
+ <div class="steer">${btn('load:real','Noch eine Dose laden')}${btn('home','Später, zur Startseite','muted')}</div></div>`,'tanks')
+}
+// Own recipes step in where no bundled recipe covers the film.
+function advised(t){
+ const mine=!course.recommend(t)&&data.recipes.find(r=>course.fits(t,r))
+ return mine?{id:mine.id,why:'Dein eigenes Rezept für diesen Film. Die Zeiten hast du selbst festgelegt.'}:course.recommend(t)
+}
+function tankCard(t){
+ const rec=advised(t),r=rec&&find(rec.id),sub='Geladen am '+new Date(t.date).toLocaleDateString('de-DE')+' · '+(t.rolls===1?'1 Film':t.rolls+' Filme')
+ const head=`<span class="eyebrow">${icon('tanks')}Deine geladene Dose</span><h2>${esc(course.label(t.names))}</h2><small>${sub}</small>`
+ const doubt=t.tube?'':stop('Du warst dir beim Achsrohr nicht sicher. Ertaste es vor dem Entwickeln im geschlossenen Wechselsack. Ohne Achsrohr ist die Dose nicht lichtdicht.','Noch offen')
+ if(!r)return `<section class="panel stack next">${head}${doubt}${tip('Für diesen Film oder diese Mischung hat die App kein geprüftes Rezept. Nimm die Zeit vom Datenblatt des Entwicklers und leg damit ein eigenes Rezept an. Filme mit verschiedenen Zeiten gehören nicht in dieselbe Dose.','Kein passendes Rezept')}${btn('new',icon('plus')+'Eigenes Rezept anlegen','primary')}</section>`
+ const c=forTank(r,t),now=compute(c),fresh=now.error&&r.batch&&!compute(c,true).error,{r:x,vol}=fresh?compute(c,true):now
+ const done=data.practiced[r.id],dev=x.steps.find(s=>s.developer)||x.steps[0]
+ const practice=btn(`tankGo:${t.id}:practice`,(done?'Noch einmal üben':'Erst üben: Probelauf mit Wasser')+(done?'':icon('arrow')),done?'outline':'primary')
+ const real=r.table?btn(`tankGo:${t.id}:open`,'Rezept öffnen und EI prüfen'+icon('arrow'),done?'primary':'outline'):btn(`tankGo:${t.id}:${fresh?'fresh':'real'}`,'Diese Dose entwickeln'+icon('arrow'),done?'primary':'outline')
+ return `<section class="panel stack next">${head}${doubt}
+ <div><b>Meine Empfehlung: ${esc(r.name)}</b><p>${esc(r.chemistry)}. ${esc(rec.why)}</p></div>
+ <div class="metrics"><span><small>Temperatur</small><b>${x.temp} °C</b></span><span><small>${esc(dev.title)}</small><b>${clock(dev.duration)}</b></span><span><small>Je Bad</small><b>${vol} ml</b></span></div>
+ ${fresh?tip('Dein bisheriger Ansatz ist verbraucht oder zu alt. Wir setzen im Kurs neu an.','Chemie'):''}
+ ${done?real+practice:practice+'<small>Die geladene Dose bleibt dabei im Schrank. Du übst mit einer leeren Dose oder einer Schraubflasche.</small>'+real}
+ ${r.table?'':btn(`tankGo:${t.id}:open`,'Rezept ansehen oder anpassen','muted')}</section>`
+}
+const tankCards=()=>data.tanks.map(tankCard).join('')
 function tankList(){
- return data.tanks.map(t=>row('tank:'+t.id,'film',t.names.join(' + '),(t.process==='SW'?'Schwarzweiß':t.process)+' · geladen am '+new Date(t.date).toLocaleDateString('de-DE')+' · nicht öffnen')).join('')
+ return data.tanks.map(t=>row('tank:'+t.id,'film',course.label(t.names),(t.process==='SW'?'Schwarzweiß':t.process)+' · geladen am '+new Date(t.date).toLocaleDateString('de-DE')+' · nicht öffnen')).join('')
 }
 function startStation(a,c){
  const col=a.r.process==='C-41',sum=a.r.steps.reduce((n,s)=>n+s.duration,0)
  shell(`<h1>${a.preview?'Willkommen zum Probelauf':'Willkommen im Labor'}</h1>
  <p>${a.preview?'Wir gehen exakt den echten Ablauf durch, mit Wasser statt Chemie und ohne Film. Jeder Handgriff darf schiefgehen.':'Ich führe dich Schritt für Schritt. Du machst immer nur eine Sache, und ich sage dir, warum.'}</p>
  ${a.preview?choice('loaded','Hast du schon eine Dose mit echtem Film?',a.loaded,[['yes','Ja, eine ist geladen','Sie bleibt heute im Schrank'],['no','Nein','Alle Filme sind noch in der Patrone']]):tankChoice(a)}
+ ${col?pic('sequence','pic wide')+'<small class="center">Wasser, Flasche 1, Wasser, Flasche 2, Wasser, Flasche 3. Mehr ist es nicht.</small>':''}
  ${a.tank?'':choice('rolls','Wie viele Filme in dieser Dose?',a.rolls,[['1','Ein Film',data.lab.one+' ml je Bad'],['2','Zwei Filme',data.lab.two+' ml je Bad'+(col?' · mehr empfiehlt ADOX nicht':'')]])}
  ${a.r.batch?choice('fresh','Wie steht es um die Chemie?',a.fresh,[['yes','Kit noch nicht angesetzt','Wir mischen den ganzen Liter je Bad. Für zwei Filme reicht ein halber nicht.'],['no','Fertig in drei Flaschen',`${data.lab.used} von 16 Filmen verbraucht`]]):''}
  ${a.preview&&a.loaded==='yes'?stop('Diese Dose bleibt beim Üben geschlossen und trocken. Wir nehmen eine zweite, leere Dose oder ein verschließbares Gefäß.','Nicht mit der geladenen Dose üben'):''}
@@ -396,25 +442,42 @@ function startStation(a,c){
  <li><b>Chemie wird wiederverwendet:</b> Jedes Bad geht zurück in seine Flasche.</li></ul></details>`:''}`,
  {next:'nextStation',label:'Zu den Utensilien'})
 }
+function mixStep(x){
+ return `<div class="mixnow b-${x.bath||'none'}">${pic(x.pic)}<div><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p><p class="why">${esc(x.why)}</p>${x.stop?'<strong>Erst weiter, wenn das sicher stimmt.</strong>':''}</div>${btn('mixed',icon('check')+'Erledigt','primary')}</div>`
+}
 function mixStation(a,c){
- const list=course.mixing(c),s=list[a.sub]
- shell(`<h1>${c.fresh||!a.r.batch?(a.preview?'Ansetzen üben':'Chemie ansetzen'):'Ansatz prüfen'}</h1>
- <p>${a.preview&&(c.fresh||!a.r.batch)?'Gleiche Reihenfolge, gleiche Mengen, aber nur Wasser. Die Konzentrate bleiben zu.':'Ein Schritt nach dem anderen. Was einmal im Becher ist, kommt nicht mehr heraus.'}</p>
- <ol class="mix">${list.map((x,i)=>i<a.sub?`<li class="done">${icon('check')}<span>${esc(x.name)}</span></li>`:i>a.sub?`<li class="later"><span>${esc(x.name)}</span></li>`:`<li class="current b-${x.bath||'none'}"><b>${esc(x.name)}</b><p>${esc(x.text)}</p><p class="why">${esc(x.why)}</p>${x.stop?'<strong>Erst weiter, wenn das sicher stimmt.</strong>':''}${btn('mixed',icon('check')+'Erledigt','primary')}</li>`).join('')}</ol>
- ${a.sub&&s?btn('unmix','Einen Schritt zurückblättern','muted'):''}`,a.sub>=list.length?{next:'nextStation',label:'Weiter: Temperatur'}:{})
- if(a.sub)$('.mix .current')?.scrollIntoView({block:'center'})
+ const list=course.mixing(c),s=list[a.sub],done=a.sub>=list.length,kit=a.r.batch&&c.fresh
+ const line=(x,i)=>i<a.sub?`<li class="done">${icon('check')}<span>${esc(x.name)}</span></li>`:`<li class="later"><span>${esc(x.name)}</span></li>`
+ const foot=(a.sub&&!done?btn('unmix','Einen Schritt zurückblättern','muted'):'')
+ const go=done?{next:'nextStation',label:'Weiter: Temperatur'}:{}
+ if(!kit){
+  shell(`<h1>${a.r.batch?'Ansatz prüfen':a.preview?'Ansetzen üben':'Chemie ansetzen'}</h1>
+  <p>${!a.r.batch&&a.preview?'Gleiche Reihenfolge, gleiche Mengen, aber nur Wasser.':'Ein Schritt nach dem anderen.'}</p>
+  <ol class="mix">${list.map((x,i)=>i===a.sub?`<li class="current">${mixStep(x)}</li>`:line(x,i)).join('')}</ol>${foot}`,go)
+ }else if(done){
+  shell(`<h1>Drei Flaschen stehen bereit</h1><p>${a.preview?'Heute ist in allen dreien nur Wasser. Beim echten Ansatz stehen hier dieselben drei Flaschen mit fertiger Chemie.':'Jede enthält einen Liter fertiges Bad.'}</p>
+  ${course.baths.map(b=>`<div class="bottle b-${b.id}">${pic('bottle:'+b.id,'pic side')}<b>Flasche ${b.no}</b><span>${b.label} · ${b.name}</span><small>${b.does}</small></div>`).join('')}
+  ${tip(`In dieser Reihenfolge kommen sie nachher in die Dose, jeweils ${a.vol} ml davon. Die messen wir gleich in drei Becher ab. Nach jedem Bad gießt du jedes Bad in seine eigene Flasche zurück. So reicht ein Ansatz für bis zu 16 Filme.`,'Was passiert damit?')}
+  ${btn('unmix','Noch einmal zurückblättern','muted')}`,go)
+ }else{
+  const at=course.baths.findIndex(b=>b.id===s.bath)
+  shell(`<h1>${a.preview?'Ansetzen üben':'Chemie ansetzen'}</h1>
+  <p>Aus sechs kleinen Fläschchen werden drei große Flaschen, jede mit einem Liter fertigem Bad.${a.preview?' Heute machen wir dieselben Handgriffe nur mit Wasser.':' Was einmal im Becher ist, kommt nicht mehr heraus.'}</p>
+  ${s.bath?'':mixStep(s)}
+  ${course.baths.map((b,i)=>{
+   const steps=list.map((x,n)=>[x,n]).filter(([x])=>x.bath===b.id),ready=a.sub>steps.at(-1)[1]
+   return `<section class="mixbath b-${b.id}${i===at?' open':ready?' ready-bath':''}"><header><span>${ready?icon('check'):b.no}</span><div><b>Flasche ${b.no}: ${b.name}</b><small>Auf dem Etikett: ${b.label}. ${b.does}</small>${i===at||!ready?`<small class="sum">${b.sum}</small>`:'<small>Fertig und verschlossen.</small>'}</div></header>
+   ${i===at?`<ol class="mix">${steps.map(([x,n])=>n===a.sub?`<li class="current">${mixStep(x)}</li>`:line(x,n)).join('')}</ol>`:''}</section>`}).join('')}
+  ${foot}`,go)
+ }
+ if(a.sub&&!done)$('.mixnow')?.scrollIntoView({block:'center'})
 }
 function tempStation(a,c){
- const p=course.probes(c)
  shell(`<h1>${a.r.temp} °C, in der Flasche</h1><p>Nicht die Anzeige am Wasserbad zählt, sondern die Flüssigkeit, die gleich in die Dose kommt.</p>
- ${items(course.temperature(c))}<h3>Gemessene Werte</h3>
- ${p.map(x=>`<label class="probe">${esc(x.name)} · Ziel ${x.target} °C ±${String(x.tol).replace('.',',')}<input data-temp="${x.id}" inputmode="decimal" autocomplete="off" placeholder="z. B. ${x.target},0" value="${esc(a.temps[x.id])}"><small></small></label>`).join('')}
+ ${items(course.temperature(c))}<h3>Jetzt messen</h3>${items(course.probes(c))}
+ ${course.portion(c).length?`<h3>${a.vol} ml je Bad abfüllen</h3><p>Erst wenn die Temperatur passt. Der Strich auf dem Becher zeigt dir die richtige Menge.</p>${items(course.portion(c))}`:''}
  ${a.preview?'<small>Miss auch beim Üben wirklich. So merkst du, wie lange dein Wasserbad braucht.</small>':''}`,{next:'nextStation',label:'Weiter: Letzte Kontrolle'})
- judgeAll();recount()
-}
-function judgeAll(){
- const p=course.probes(ctx())
- return p.map(x=>{const el=$(`[data-temp=${x.id}]`),j=course.judge(x,el.value),out=el.parentNode.querySelector('small');out.textContent=j.text;out.className=j.ok?'good':el.value?'danger':'';return j.ok}).every(Boolean)
+ recount()
 }
 const open_=()=>[...main.querySelectorAll('[data-check]:not([data-opt]):not(:checked)')]
 function recount(){
@@ -432,8 +495,6 @@ main.addEventListener('change',e=>{
 })
 main.addEventListener('input',e=>{
  if(data.run&&e.target.dataset.film){data.run.names[e.target.dataset.film]=e.target.value;save();return}
- const id=e.target.dataset.temp
- if(data.run&&id){data.run.temps[id]=e.target.value;save();judgeAll()}
 })
 function nextStation(){
  const a=data.run,missing=open_()
@@ -448,7 +509,6 @@ function nextStation(){
  }
  // The batch may have been used since this session was paused.
  if(a.at==='go'&&!refresh()){a.at='start';save();return station()}
- if(a.at==='temp'&&!judgeAll())return toast('Die Temperatur passt noch nicht. Wir warten lieber, als den Film zu riskieren.')
  if(a.at==='mix'&&!a.preview&&a.r.batch&&a.fresh==='yes'&&!a.mixed){
   const d=new Date();a.mixed=true
   data.lab.used=0;data.lab.date=new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
@@ -575,7 +635,7 @@ function say(text){
  const u=new SpeechSynthesisUtterance(text.replaceAll('·',','));u.lang='de-DE'
  speechSynthesis.cancel();speechSynthesis.speak(u)
 }
-const selection=a=>({id:a.id,ei:a.ei,iso:a.iso,film:a.film,rolls:a.rolls,look:a.look,stock:a.stock,light:a.light})
+const selection=a=>({id:a.id,ei:a.ei,iso:a.iso,film:a.film,rolls:a.rolls,look:a.look,stock:a.stock,light:a.light,tank:data.tanks.some(t=>t.id===a.tank)?a.tank:''})
 function exitPreview(){
  config=selection(data.run)
  data.run=null;save()
@@ -586,24 +646,36 @@ function exitPreview(){
 }
 function timer(){
  const a=data.run,s=a.r.steps[a.i],next=a.r.steps[a.i+1],g=course.guide(a.r,s),ng=next&&course.guide(a.r,next)
- const b=course.bottles[g.bath]||['Bad '+(a.i+1),s.mix||s.title]
+ const b=course.cups[g.bath]||['Bad '+(a.i+1),s.mix||s.title]
  awake();lastTick=-1;lastAct=''
  page(`<div class="narrow">${banner(a)}<div class="line station"><span class="eyebrow">Schritt ${a.i+1} / ${a.r.steps.length}</span><b>${esc(s.temperature||a.r.temp+' °C')} · ${a.vol} ml</b></div>${progress(a)}
- <div class="stack panel"><div class="bottle b-${g.bath||'none'}"><small>${a.started?'In der Dose':'Jetzt nehmen'}</small><b>${esc(b[0])}</b><span>${esc(b[1])}${a.preview&&g.bath&&g.bath!=='W'?' (Wasser)':''}</span></div>
+ <div class="stack panel" id="bath"><div class="flow b-${g.bath||'none'}"><div>${pic(g.in)}<small>${a.started?'In der Dose':'Jetzt in die Dose'}</small><b>${esc(b[0])}</b><span>${esc(b[1])}${a.preview&&g.bath&&g.bath!=='W'?' (heute Wasser)':''}</span></div>
+ ${g.out?`<div>${pic(g.outPic)}<small>${s.duration?'Nach '+clock(s.duration)+' ausgießen':'Danach ausgießen'}</small><b>${esc(g.out)}</b></div>`:''}</div>
  <h1 class="center">${esc(s.title)}</h1>
  <div class="timer">${s.duration?clock(s.duration):'—'}</div><progress max="${s.duration||1}" value="0"></progress>
  <h2 class="center accent" id="cue" role="status">${s.duration?'Bereit zum Start':'In Ruhe, ohne Uhr'}</h2>
- <div id="act" class="stack"></div>
- ${g.how.length?`<ol class="how">${g.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+ <div id="act" class="stack"></div>${a.preview?'<div id="speed"></div>':''}
+ ${g.how.length?`<h3>Handgriff für Handgriff</h3><ol class="hands">${g.how.map(([p,x],i)=>`<li>${pic(p)}<span><b>${i+1}</b>${esc(x)}</span></li>`).join('')}</ol>`:''}
  ${s.action?'<p><b>Rhythmus:</b> '+esc(movement(s))+'</p>':''}
  ${next?`<div class="ready b-${ng.bath||'none'}"><small>Währenddessen bereitstellen</small><b>${esc(ng.ready)}</b><span>für ${esc(next.title)}</span></div>`:''}
+ <details><summary>Kappe, Deckel, Öffnung: Was ist was?</summary>${parts()}</details>
  ${tip(esc(g.why||s.tip||'Folge deinem Rezept.'),'Warum?')}
  ${g.oops.length?`<details><summary>Etwas ist schiefgegangen</summary>${g.oops.map(([q,x])=>`<p><b>${esc(q)}</b><br>${esc(x)}</p>`).join('')}</details>`:''}
  ${btn('abort',a.preview?'Probelauf beenden':'Entwicklung abbrechen','danger')}</div></div>`)
- tick();controls()
+ tick();controls(Math.floor(passed(a,Date.now())));speeds(passed(a,Date.now()))
 }
 let lastAct=''
-const poured=(r,s)=>{const b=course.guide(r,s).bath;return b==='W'?'Warmes Wasser':b?course.bottles[b][0]+' · '+b:s.title}
+// Practice only: run the clock faster or jump to the bath change.
+function speeds(elapsed){
+ const a=data.run,box=$('#speed'),s=a.r.steps[a.i]
+ if(!box)return
+ const can=s.duration-elapsed>lead+10,v=a.speed||1
+ const html=!s.duration||s.duration<=lead+10?'':!a.started?'<small class="center">Nach dem Start kannst du hier die Zeit vorlaufen lassen.</small>'
+  :can?`<small>Nur beim Üben: Zeit vorlaufen lassen</small><div class="speeds">${[[1,'Normal'],[5,'5 ×'],[20,'20 ×']].map(([n,t])=>btn('speed:'+n,t,v===n?'on':'outline')).join('')}</div>${btn('skip','Direkt zum Badwechsel'+icon('arrow'),'muted')}`
+  :'<small class="center">Der Badwechsel läuft in echter Zeit. Genau den üben wir.</small>'
+ if(box.dataset.html!==html){box.dataset.html=html;box.innerHTML=html}
+}
+const poured=(r,s)=>{const b=course.guide(r,s).bath;return b==='W'?'Warmes Wasser':b?course.cups[b][0]+' · '+b:s.title}
 // Big button only when its moment has come, so a wet thumb cannot skip a bath.
 function controls(elapsed=0){
  const a=data.run,s=a.r.steps[a.i],next=a.r.steps[a.i+1],left=s.duration-elapsed
@@ -611,18 +683,23 @@ function controls(elapsed=0){
  if(state===lastAct)return
  lastAct=state
  const quick=course.handover(a.r,a.i),g=course.guide(a.r,s)
+ $('#bath').dataset.state=state
  $('#act').innerHTML={
   manual:btn('done',next?'Erledigt · weiter zu '+esc(next.title):'Erledigt · Film aufhängen','primary'),
   ready:btn('start','Ich gieße ein · Uhr starten','primary'),
   early:btn('restart','Fehlstart? Uhr jetzt neu starten'),
-  run:(a.preview&&s.duration>60?btn('skip','Übung: vorspulen zum Badwechsel'):'')+btn('done','Bad vorzeitig beenden','muted'),
-  end:(g.out?`<div class="out b-${g.bath||'none'}"><small>Ausgießen</small><b>${esc(g.out)}</b></div>`:'')+btn('done',quick?esc(poured(a.r,next))+' eingegossen · Uhr starten':next?'Dose ist leer · weiter':'Fertig · Film aufhängen','primary')
+  run:btn('done','Bad vorzeitig beenden','muted'),
+  end:(g.out?`<div class="out b-${g.bath||'none'}">${pic(g.outPic,'pic side')}<small>Ausgießen</small><b>${esc(g.out)}</b></div>`:'')+btn('done',quick?esc(poured(a.r,next))+' eingegossen · Uhr starten':next?'Dose ist leer · weiter':'Fertig · Film aufhängen','primary')
  }[state]
+ // The one button that matters now must be on screen, wherever the user was reading.
+ if(state==='end')$('#act').scrollIntoView({block:'nearest'})
 }
 function tick(){
  const a=data.run
  if(!a?.started||a.at!=='bath'||!$('#cue'))return
- const s=a.r.steps[a.i],elapsed=Math.max(0,Math.floor((Date.now()-a.started)/1000))
+ const s=a.r.steps[a.i]
+ if(a.preview&&a.speed>1&&passed(a,Date.now())>=s.duration-lead){pace(a,1,Date.now(),s.duration-lead);save()}
+ const elapsed=Math.floor(passed(a,Date.now()))
  if(lastTick===elapsed)return
  const prev=lastTick;lastTick=elapsed
  const status=cue(s,elapsed),remaining=s.duration-elapsed,g=course.guide(a.r,s),next=a.r.steps[a.i+1]
@@ -630,10 +707,10 @@ function tick(){
  $('.timer').classList.toggle('hot',!!status.phase&&!(status.phase==='over'&&s.slack))
  $('progress').value=elapsed
  $('#cue').textContent=status.text+(!s.drain&&remaining>0&&remaining<=10?' · Badwechsel vorbereiten':'')
- controls(elapsed)
+ controls(elapsed);speeds(elapsed)
  // A slow device may skip a second. Look back briefly so that no cue gets lost.
  let hit=null
- for(let t=Math.max(prev+1,elapsed-2);t<=elapsed;t++){const q=cue(s,t);if(q.signal)hit=q}
+ for(let t=Math.max(prev+1,elapsed-2*(a.preview&&a.speed||1));t<=elapsed;t++){const q=cue(s,t);if(q.signal)hit=q}
  if(remaining<=0&&prev<s.duration)signal(course.handover(a.r,a.i)?'Zeit um. Jetzt '+next.title+' eingießen':'Zeit um',true)
  else if(hit)signal(hit.phase==='drain'?'Jetzt ausgießen. '+g.out:hit.text,hit.phase==='drain')
  else if(remaining===10&&s.duration>10&&!s.drain)signal('Noch zehn Sekunden')
@@ -642,10 +719,10 @@ function tick(){
 setInterval(tick,200)
 function finishStep(){
  const a=data.run,s=a.r.steps[a.i]
- const t=a.started?Math.floor((Date.now()-a.started)/1000):0
+ const t=Math.floor(passed(a,Date.now()))
  if(t<s.duration-10&&!confirm('Die Zeit läuft noch. Dieses Bad wirklich vorzeitig beenden?'))return
  const quick=course.handover(a.r,a.i)
- a.actual.push(t);a.started=quick?Date.now():0;a.i++
+ a.actual.push(t);a.speed=1;a.started=quick?Date.now():0;a.i++
  if(a.i<a.r.steps.length){save();return timer()}
  a.at='dry'
  if(!a.preview){
@@ -677,14 +754,14 @@ function finish(){
  last=a
 }
 let last
-const session=['abort','start','restart','skip','done','nextStation','prevStation','pause','quit','choose','mixed','unmix','missing','finish','test','loadFirst','darkNext','tankDone']
+const session=['abort','start','restart','skip','speed','done','nextStation','prevStation','pause','quit','choose','mixed','unmix','missing','finish','test','loadFirst','darkNext','tankDone']
 function action(k,v,w){
  if(!data.run&&k!=='test'&&session.includes(k))return
  if(data.run&&k!=='close'&&!session.includes(k))return
  switch(k){
  case 'info':return info()
  case 'close':return dialog.close()
- case 'book':filter=0;return home()
+ case 'book':{const kinds=new Set(data.tanks.map(t=>t.process));filter=kinds.size===1?kinds.has('SW')?1:2:0;return home()}
  case 'home':return overview()
  case 'tanks':return tanksPage()
  case 'addTank':return tankForm()
@@ -721,11 +798,15 @@ function action(k,v,w){
   if(v==='again')return begin('practice',{loaded:last.loaded,fresh:last.fresh,checks:{}})
   if(v==='after')return begin('real',{loaded:last.loaded,fresh:last.fresh,checks:Object.fromEntries(Object.entries(last.checks).filter(([id])=>id.startsWith('g-')))})
   return begin(v)}
+ case 'tankGo':{const t=data.tanks.find(t=>t.id===v),r=find(advised(t).id)
+  if(w==='open')return openRecipe(r.id,t)
+  config=forTank(r,t);return action('begin',w)}
  case 'load':if(data.paused?.kind==='load')delete data.paused;return beginLoad(v==='practice')
  case 'loadFirst':{const process=data.run.r.process;data.paused=data.run;data.run=null;return beginLoad(false,{process})}
  case 'darkNext':{const a=data.run,list=course.dark(ctx());a.sub=(a.sub+1)%list.length;save();const y=scrollY;station();window.scrollTo(0,y);return say(list[a.sub].join('. '))}
  case 'tankDone':return tankDone()
- case 'tank':{const t=data.tanks.find(t=>t.id===v);return modal('Geladene Dose',`<p>${esc(t.names.join(' + '))} · ${t.rolls===1?'ein Film':t.rolls+' Filme'}. Deckel bleibt zu, bis entwickelt ist.</p>${btn('delTank:'+v,'Eintrag entfernen','danger')}`)}
+ case 'tank':{const t=data.tanks.find(t=>t.id===v);return modal('Geladene Dose',`<p>${esc(course.label(t.names))} · ${t.rolls===1?'ein Film':t.rolls+' Filme'}. Deckel bleibt zu, bis entwickelt ist.</p>${btn('tankNext:'+v,'Weiter zur Entwicklung'+icon('arrow'),'primary')}${btn('delTank:'+v,'Eintrag entfernen','danger')}`)}
+ case 'tankNext':dialog.close();return action('book')
  case 'delTank':if(confirm('Ist diese Dose wirklich leer? Der Hinweis „geladen“ verschwindet.')){data.tanks=data.tanks.filter(t=>t.id!==v);save();dialog.close();tanksPage()}return
  case 'resume':data.run=data.paused;delete data.paused;if(data.run.kind!=='load'&&!refresh())data.run.at='start';save();unlock();return station()
  case 'pause':data.paused=data.run;data.run=null;save();overview();return toast('Gespeichert. Du findest den Durchgang auf der Startseite.')
@@ -733,7 +814,7 @@ function action(k,v,w){
  case 'choose':{const a=data.run
   if(v==='tank'){const t=data.tanks.find(t=>t.id===w);a.loaded='yes';a.tank=t?.id||'';if(t)a.rolls=t.rolls}
   else a[v]=v==='rolls'?+w:w
-  a.sub=0;a.temps={}
+  a.sub=0
   for(const id in a.checks)if(!id.startsWith('g-'))delete a.checks[id]
   if(a.kind!=='load')refresh();save();const y=scrollY;station();return window.scrollTo(0,y)}
  case 'nextStation':return nextStation()
@@ -742,8 +823,9 @@ function action(k,v,w){
  case 'unmix':data.run.sub--;save();return station()
  case 'missing':return missing()
  case 'finish':return finish()
- case 'restart':data.run.started=Date.now();save();return timer()
- case 'skip':{const a=data.run;a.started=Date.now()-(a.r.steps[a.i].duration-20)*1000;save();return timer()}
+ case 'restart':data.run.speed=1;data.run.started=Date.now();save();return timer()
+ case 'skip':{const a=data.run,end=a.r.steps[a.i].duration-lead;if(a.preview&&passed(a,Date.now())<end){pace(a,1,Date.now(),end);save();timer()}return}
+ case 'speed':pace(data.run,+v,Date.now());save();return speeds(passed(data.run,Date.now()))
  case 'test':unlock();return signal('Signaltest')
  case 'start':{
   const a=data.run
